@@ -4,6 +4,105 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Warehouse Stock Transfer Ledger</title>
+  <!-- PWA / Standalone App Meta Tags -->
+  <meta name="application-name" content="Transfer Ledger" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Transfer Ledger" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0f172a" />
+  <!-- Dynamic PWA Manifest & Service Worker (Single-File Installable App) -->
+  <script>
+    (function setupSingleFilePwa() {
+      const iconSvg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">' +
+        '<rect width="512" height="512" rx="112" fill="#0f172a"/>' +
+        '<path d="M128 192h256v192a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V192z" fill="#ffffff"/>' +
+        '<path d="M168 192v-24a88 88 0 0 1 176 0v24h-40v-24a48 48 0 0 0-96 0v24h-40z" fill="#e2e8f0"/>' +
+        '<path d="M256 244v108m-44-44l44 44 44-44" stroke="#0f172a" stroke-width="28" stroke-linecap="round" stroke-linejoin="round" fill="none"/>' +
+        '</svg>';
+      const iconDataUrl = 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(iconSvg)));
+
+      const appleIcon = document.createElement('link');
+      appleIcon.rel = 'apple-touch-icon';
+      appleIcon.href = iconDataUrl;
+      document.head.appendChild(appleIcon);
+
+      const manifest = {
+        name: 'Warehouse Stock Transfer Ledger',
+        short_name: 'Transfer Ledger',
+        description: 'Warehouse stock transfer ledger, item master, and monthly PDF reports.',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        display_override: ['standalone', 'window-controls-overlay'],
+        background_color: '#f8fafc',
+        theme_color: '#0f172a',
+        orientation: 'any',
+        icons: [
+          {
+            src: iconDataUrl,
+            sizes: '192x192',
+            type: 'image/svg+xml',
+            purpose: 'any',
+          },
+          {
+            src: iconDataUrl,
+            sizes: '512x512',
+            type: 'image/svg+xml',
+            purpose: 'any maskable',
+          },
+        ],
+      };
+
+      const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+      const manifestUrl = URL.createObjectURL(manifestBlob);
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = manifestUrl;
+      document.head.appendChild(manifestLink);
+
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        const swCode = `
+          const CACHE_NAME = 'warehouse-ledger-pwa-v1';
+          self.addEventListener('install', (event) => {
+            self.skipWaiting();
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(['./']).catch(() => {}))
+            );
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+          self.addEventListener('fetch', (event) => {
+            if (event.request.method !== 'GET') return;
+            const url = new URL(event.request.url);
+            if (url.origin !== self.location.origin) return;
+            event.respondWith(
+              fetch(event.request)
+                .then((res) => {
+                  const copy = res.clone();
+                  caches.open(CACHE_NAME).then((c) => c.put(event.request, copy)).catch(() => {});
+                  return res;
+                })
+                .catch(() => caches.match(event.request).then((cached) => cached || caches.match('./')))
+            );
+          });
+        `;
+        const swBlob = new Blob([swCode], { type: 'application/javascript' });
+        const swUrl = URL.createObjectURL(swBlob);
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register(swUrl, { scope: './' }).catch((err) => {
+            console.warn('Service worker registration skipped:', err);
+          });
+        });
+      }
+    })();
+  </script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -80,6 +179,19 @@
 
         <!-- Primary Header Actions -->
         <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <button
+            type="button"
+            id="btnInstallApp"
+            onclick="triggerInstallApp()"
+            class="hidden inline-flex items-center justify-center gap-1.5 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl border border-slate-900 bg-slate-900/5 hover:bg-slate-900/10 active:scale-[0.98] text-xs font-bold text-slate-900 transition cursor-pointer"
+            aria-label="Install App"
+          >
+            <svg class="w-4 h-4 text-slate-900" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            <span>Install</span>
+          </button>
+
           <button
             type="button"
             onclick="openPdfModal()"
@@ -775,6 +887,48 @@
     const LOCAL_STATE_STORAGE_KEY = 'warehouse_ledger_local_state_v1';
     const CLOUD_CONFIG_STORAGE_KEY = 'warehouse_ledger_firebase_config_v1';
     const WORKSPACE_ID_STORAGE_KEY = 'warehouse_ledger_workspace_id_v1';
+
+    let deferredInstallPrompt = null;
+
+    function updateInstallButtonVisibility() {
+      const btn = document.getElementById('btnInstallApp');
+      if (!btn) return;
+      const isStandalone =
+        window.matchMedia('(display-mode: standalone)').matches ||
+        window.navigator.standalone === true;
+      btn.classList.toggle('hidden', isStandalone || !deferredInstallPrompt);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updateInstallButtonVisibility();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updateInstallButtonVisibility();
+      showToast('Warehouse Stock Transfer Ledger installed');
+    });
+
+    async function triggerInstallApp() {
+      if (!deferredInstallPrompt) {
+        const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+        if (isIos) {
+          showToast('In Safari, tap Share -> Add to Home Screen to install.');
+        } else {
+          showToast('Open browser menu (⋮) -> Install app.');
+        }
+        return;
+      }
+      deferredInstallPrompt.prompt();
+      try {
+        await deferredInstallPrompt.userChoice;
+      } finally {
+        deferredInstallPrompt = null;
+        updateInstallButtonVisibility();
+      }
+    }
 
     function normalizeUnit(unit) {
       const raw = String(unit || '').trim().toLowerCase();
@@ -3095,6 +3249,7 @@
       }, 900);
     }
 
+    window.triggerInstallApp = triggerInstallApp;
     window.switchTab = switchTab;
     window.handleOverviewSearch = handleOverviewSearch;
     window.handleTxSearch = handleTxSearch;
@@ -3141,6 +3296,7 @@
       }
     });
 
+    updateInstallButtonVisibility();
     loadLocalStateBackup();
     renderAll();
     initCloudStorage();
