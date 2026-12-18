@@ -1,0 +1,26 @@
+{
+"name": "Warehouse Stock Transfer Ledger",
+"short_name": "Transfer Ledger",
+"description": "Warehouse stock transfer ledger, item master, and monthly PDF reports.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"display_override": ["standalone", "window-controls-overlay"],
+"background_color": "#f8fafc",
+"theme_color": "#0f172a",
+"orientation": "any",
+"icons": [
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpath d='M128 192h256v192a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V192z' fill='%23ffffff'/%3E%3Cpath d='M168 192v-24a88 88 0 0 1 176 0v24h-40v-24a48 48 0 0 0-96 0v24h-40z' fill='%23e2e8f0'/%3E%3Cpath d='M256 244v108m-44-44l44 44 44-44' stroke='%230f172a' stroke-width='28' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+"sizes": "192x192",
+"type": "image/svg+xml",
+"purpose": "any"
+},
+{
+"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%230f172a'/%3E%3Cpath d='M128 192h256v192a32 32 0 0 1-32 32H160a32 32 0 0 1-32-32V192z' fill='%23ffffff'/%3E%3Cpath d='M168 192v-24a88 88 0 0 1 176 0v24h-40v-24a48 48 0 0 0-96 0v24h-40z' fill='%23e2e8f0'/%3E%3Cpath d='M256 244v108m-44-44l44 44 44-44' stroke='%230f172a' stroke-width='28' stroke-linecap='round' stroke-linejoin='round' fill='none'/%3E%3C/svg%3E",
+"sizes": "512x512",
+"type": "image/svg+xml",
+"purpose": "any maskable"
+}
+]
+}
