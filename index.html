@@ -13,6 +13,18 @@
   <!-- jsPDF & AutoTable for PDF Report Generation -->
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <!-- Firebase Web Config for GitHub Pages / External Hosting -->
+  <script>
+    window.WAREHOUSE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDXyW-Ixov3Aoh0hgp62vncszEZwzZktOI",
+      authDomain: "warehouse-transfer-b3ef9.firebaseapp.com",
+      projectId: "warehouse-transfer-b3ef9",
+      storageBucket: "warehouse-transfer-b3ef9.firebasestorage.app",
+      messagingSenderId: "317342320552",
+      appId: "1:317342320552:web:ac7a7320a42714b2913f9d",
+      measurementId: "G-B33B6L8GV7"
+    };
+  </script>
   <script>
     tailwind.config = {
       theme: {
@@ -55,6 +67,14 @@
           <div class="mt-1 sm:mt-0 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-100/90 border border-slate-200/70 w-fit">
             <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
             <span id="syncLabel" class="text-[11px] font-semibold text-slate-600">Connecting...</span>
+            <button
+              type="button"
+              id="btnCloudSetup"
+              onclick="openCloudConfigModal()"
+              class="ml-1 text-[10px] font-bold text-slate-700 underline hover:text-slate-950 cursor-pointer"
+            >
+              Setup Cloud
+            </button>
           </div>
         </div>
 
@@ -126,9 +146,7 @@
 
     <!-- Main Content Views -->
     <main class="flex-1 px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-20 space-y-4">
-      <!-- =============================================================== -->
-      <!-- TAB 1: OVERVIEW (Item Stock Breakdown Only - No Net Stock Card) -->
-      <!-- =============================================================== -->
+      <!-- TAB 1: OVERVIEW -->
       <section id="view-overview" class="space-y-3">
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="p-4 sm:px-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
@@ -159,17 +177,12 @@
             <div class="col-span-2 text-right">Current Balance</div>
           </div>
 
-          <div id="overviewItemList" class="divide-y divide-slate-100">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="overviewItemList" class="divide-y divide-slate-100"></div>
         </div>
       </section>
 
-      <!-- =============================================================== -->
-      <!-- TAB 2: TRANSACTIONS                                             -->
-      <!-- =============================================================== -->
+      <!-- TAB 2: TRANSACTIONS -->
       <section id="view-transactions" class="hidden space-y-3">
-        <!-- Search, Month & Direction Filter Bar -->
         <div class="bg-white rounded-2xl border border-slate-200/80 p-3.5 sm:p-4 shadow-xs space-y-3 lg:space-y-0 lg:flex lg:items-center lg:justify-between lg:gap-3">
           <div class="flex items-center gap-2 flex-1">
             <div class="relative flex-1">
@@ -185,23 +198,19 @@
               />
             </div>
 
-            <!-- Month Selector -->
             <div class="relative shrink-0">
               <select
                 id="selectTxMonth"
                 onchange="handleTxMonthChange(this.value)"
                 aria-label="Filter transactions by month"
                 class="appearance-none pl-3 pr-8 py-2.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-800 focus:outline-none focus:border-slate-900 transition cursor-pointer"
-              >
-                <!-- Populated dynamically from current month onwards -->
-              </select>
+              ></select>
               <svg class="w-3.5 h-3.5 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
               </svg>
             </div>
           </div>
 
-          <!-- Direction Filter Pills -->
           <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0">
             <button
               type="button"
@@ -230,14 +239,12 @@
           </div>
         </div>
 
-        <!-- Transactions Feed -->
         <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="px-4 sm:px-5 py-3 border-b border-slate-100 flex items-center justify-between">
             <span class="text-xs sm:text-sm font-extrabold text-slate-800">Recorded Ledger Entries</span>
             <span id="txCountLabel" class="text-[11px] font-semibold text-slate-400">0 entries</span>
           </div>
 
-          <!-- Desktop Table Header -->
           <div class="hidden md:grid md:grid-cols-12 md:gap-3 px-5 py-2.5 bg-slate-50/90 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <div class="col-span-2">Date &amp; Type</div>
             <div class="col-span-4">Item Description</div>
@@ -246,17 +253,12 @@
             <div class="col-span-1 text-right">Actions</div>
           </div>
 
-          <div id="transactionList" class="divide-y divide-slate-100">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="transactionList" class="divide-y divide-slate-100"></div>
         </div>
       </section>
 
-      <!-- =============================================================== -->
-      <!-- TAB 3: TRANSFER REQUEST (2-Column Desktop / Stacked Mobile)     -->
-      <!-- =============================================================== -->
+      <!-- TAB 3: TRANSFER REQUEST -->
       <section id="view-transferRequest" class="hidden space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
-        <!-- Left Column on Desktop: Summary & Batch PDF Card -->
         <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs space-y-4">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -274,7 +276,6 @@
             </button>
           </div>
 
-          <!-- Counters -->
           <div class="grid grid-cols-3 gap-2">
             <div class="rounded-xl bg-slate-50 border border-slate-100 p-2.5 text-center">
               <div class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Entries</div>
@@ -290,7 +291,6 @@
             </div>
           </div>
 
-          <!-- Action Buttons -->
           <div class="flex flex-col sm:flex-row lg:flex-col items-stretch gap-2">
             <button
               type="button"
@@ -312,7 +312,6 @@
           </div>
         </div>
 
-        <!-- Right Column on Desktop: Transfer Request Items List -->
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="px-4 sm:px-5 py-3 border-b border-slate-100 flex items-center justify-between">
             <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
@@ -327,17 +326,12 @@
             </label>
             <span id="trSelectedLabel" class="text-[11px] font-semibold text-slate-400">0 selected</span>
           </div>
-          <div id="transferRequestList" class="divide-y divide-slate-100">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="transferRequestList" class="divide-y divide-slate-100"></div>
         </div>
       </section>
 
-      <!-- =============================================================== -->
-      <!-- TAB 4: ITEM MASTER (2-Column Desktop / Stacked Mobile)          -->
-      <!-- =============================================================== -->
+      <!-- TAB 4: ITEM MASTER -->
       <section id="view-itemMaster" class="hidden space-y-3 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
-        <!-- Left Column on Desktop: Add New Item Form -->
         <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
           <h2 class="text-sm sm:text-base font-extrabold text-slate-900">Add Item to Master List</h2>
           <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5 mb-3.5">
@@ -390,7 +384,6 @@
           </form>
         </div>
 
-        <!-- Right Column on Desktop: Master Directory List -->
         <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
           <div class="p-3.5 sm:px-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
             <div class="flex items-center gap-2">
@@ -411,7 +404,6 @@
             </div>
           </div>
 
-          <!-- Desktop Table Header -->
           <div class="hidden md:grid md:grid-cols-12 md:gap-3 px-5 py-2.5 bg-slate-50/90 border-b border-slate-200/70 text-[11px] font-bold uppercase tracking-wider text-slate-500">
             <div class="col-span-1">#</div>
             <div class="col-span-7">Item Name (Click to Edit)</div>
@@ -419,19 +411,15 @@
             <div class="col-span-1 text-right">Remove</div>
           </div>
 
-          <div id="masterItemList" class="divide-y divide-slate-100">
-            <!-- Populated dynamically -->
-          </div>
+          <div id="masterItemList" class="divide-y divide-slate-100"></div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 1: NEW / EDIT WAREHOUSE TRANSFER ENTRY                          -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 1: NEW / EDIT WAREHOUSE TRANSFER ENTRY -->
   <div id="entryModal" onclick="if (event.target === this) closeEntryModal();" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
-    <div class="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden animate-in">
+    <div class="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
         <h3 id="entryModalTitle" class="text-base font-extrabold text-slate-900">New Warehouse Transfer</h3>
         <button
@@ -449,7 +437,6 @@
       <form id="formEntry" action="javascript:void(0)" onsubmit="handleSaveEntry(); return false;" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
         <input type="hidden" id="entryEditId" value="" />
 
-        <!-- Direction Toggle -->
         <div>
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Transfer Direction</label>
           <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100">
@@ -472,7 +459,6 @@
           </div>
         </div>
 
-        <!-- Item Dropdown Picker from Item Master -->
         <div class="relative">
           <label class="block text-xs font-semibold text-slate-700 mb-1.5">Item Name</label>
           <input type="hidden" id="selectedEntryItemName" value="" />
@@ -495,7 +481,6 @@
             </div>
           </button>
 
-          <!-- Searchable Dropdown Menu -->
           <div id="entryItemDropdownMenu" class="hidden mt-1.5 rounded-2xl border border-slate-200 bg-white shadow-xl overflow-hidden">
             <div class="p-2 border-b border-slate-100 bg-slate-50">
               <input
@@ -506,12 +491,9 @@
                 class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-slate-900"
               />
             </div>
-            <div id="entryItemDropdownList" class="max-h-48 overflow-y-auto divide-y divide-slate-100">
-              <!-- Populated dynamically -->
-            </div>
+            <div id="entryItemDropdownList" class="max-h-48 overflow-y-auto divide-y divide-slate-100"></div>
           </div>
 
-          <!-- Optional Custom Item Input -->
           <div id="customItemNameBox" class="hidden mt-2">
             <input
               type="text"
@@ -522,7 +504,6 @@
           </div>
         </div>
 
-        <!-- Quantity & Unit -->
         <div class="grid grid-cols-5 gap-2.5">
           <div class="col-span-3">
             <label for="inputEntryQty" class="block text-xs font-semibold text-slate-700 mb-1.5">
@@ -561,7 +542,6 @@
           </div>
         </div>
 
-        <!-- Transfer Date -->
         <div>
           <label for="inputEntryDate" class="block text-xs font-semibold text-slate-700 mb-1.5">
             Transfer Date
@@ -574,7 +554,6 @@
           />
         </div>
 
-        <!-- Notes -->
         <div>
           <label for="inputEntryNote" class="block text-xs font-semibold text-slate-700 mb-1.5">
             Notes / Reference (Optional)
@@ -587,7 +566,6 @@
           />
         </div>
 
-        <!-- Submit -->
         <div class="pt-1 flex items-center gap-2">
           <button
             type="button"
@@ -608,9 +586,7 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 2: MONTHLY FULL WAREHOUSE REPORT PDF                            -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 2: MONTHLY FULL WAREHOUSE REPORT PDF -->
   <div id="pdfModal" onclick="if (event.target === this) closePdfModal();" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
     <div class="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
       <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
@@ -642,9 +618,7 @@
               id="selectPdfMonth"
               onchange="updatePdfPeriodLabel()"
               class="w-full appearance-none pl-3.5 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-900 focus:outline-none focus:border-slate-900"
-            >
-              <!-- Populated dynamically -->
-            </select>
+            ></select>
             <svg class="w-4 h-4 text-slate-500 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
             </svg>
@@ -678,9 +652,76 @@
     </div>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- MODAL 3: CUSTOM CONFIRMATION DIALOG (Replaces browser confirm())      -->
-  <!-- ===================================================================== -->
+  <!-- MODAL 3: CLOUD SYNC SETUP -->
+  <div id="cloudConfigModal" onclick="if (event.target === this) closeCloudConfigModal();" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/50 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 pt-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Cloud Sync Settings</h3>
+          <p class="text-[11px] font-semibold text-slate-500">Connect Firebase so GitHub Pages syncs across devices</p>
+        </div>
+        <button
+          type="button"
+          onclick="closeCloudConfigModal()"
+          class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+          aria-label="Close cloud setup modal"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-3.5 max-h-[82vh] overflow-y-auto">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          Your Firebase config is pre-loaded for <code class="px-1 py-0.5 bg-slate-100 rounded text-[11px]">warehouse-transfer-b3ef9</code>. You can update the config JSON or Shared Workspace ID below if needed.
+        </p>
+
+        <div>
+          <label for="inputWorkspaceId" class="block text-[11px] font-bold text-slate-700 mb-1">
+            Shared Workspace ID
+          </label>
+          <input
+            type="text"
+            id="inputWorkspaceId"
+            placeholder="warehouse-stock-ledger"
+            class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold text-slate-900 focus:outline-none focus:border-slate-900"
+          />
+        </div>
+
+        <div>
+          <label for="inputFirebaseJson" class="block text-[11px] font-bold text-slate-700 mb-1">
+            Firebase Config JSON
+          </label>
+          <textarea
+            id="inputFirebaseJson"
+            rows="6"
+            placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-[11px] font-mono text-slate-900 focus:outline-none focus:border-slate-900"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center gap-2 pt-1">
+          <button
+            type="button"
+            onclick="clearSavedCloudConfig()"
+            class="px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer"
+          >
+            Use Local Mode
+          </button>
+          <button
+            type="button"
+            onclick="saveCloudConfigFromModal()"
+            class="flex-1 py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white shadow-xs transition cursor-pointer"
+          >
+            Save &amp; Connect Cloud
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CUSTOM CONFIRMATION DIALOG -->
   <div id="confirmModal" onclick="if (event.target === this) closeConfirmModal();" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
     <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4">
       <div>
@@ -711,9 +752,6 @@
     <span id="toastMessage" class="truncate">Saved</span>
   </div>
 
-  <!-- ===================================================================== -->
-  <!-- APPLICATION LOGIC & CLOUD PERSISTENCE                                 -->
-  <!-- ===================================================================== -->
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
     import {
@@ -733,10 +771,10 @@
       getDocs,
     } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
 
-    // -----------------------------------------------------------------------
-    // 1. DEFAULT MASTER ITEMS & UNIT NORMALIZATION
-    // -----------------------------------------------------------------------
     const MASTER_UNIT_OPTIONS = ['Packets', 'Box', 'Carton', 'Sleeve', 'Pieces'];
+    const LOCAL_STATE_STORAGE_KEY = 'warehouse_ledger_local_state_v1';
+    const CLOUD_CONFIG_STORAGE_KEY = 'warehouse_ledger_firebase_config_v1';
+    const WORKSPACE_ID_STORAGE_KEY = 'warehouse_ledger_workspace_id_v1';
 
     function normalizeUnit(unit) {
       const raw = String(unit || '').trim().toLowerCase();
@@ -847,9 +885,6 @@
       { id: 'rpt_2026_12_43', type: 'out', itemName: 'SAFCO 4oz Brown Ripple Cup', qty: 5, unit: 'Packets', date: '2026-12-05', note: 'Opening Balance', createdAt: 1796428843000 },
     ];
 
-    // -----------------------------------------------------------------------
-    // 2. DATE HELPERS & IN-MEMORY APPLICATION STATE
-    // -----------------------------------------------------------------------
     function getTodayIso() {
       const now = new Date();
       const y = now.getFullYear();
@@ -882,10 +917,60 @@
       lastAutoGeneratedMonth: '',
     };
 
-    // -----------------------------------------------------------------------
-    // 3. CLOUD PERSISTENCE & SHARED MULTI-DEVICE SYNC
-    // -----------------------------------------------------------------------
-    const appId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'default-app-id';
+    function saveLocalStateBackup() {
+      try {
+        localStorage.setItem(
+          LOCAL_STATE_STORAGE_KEY,
+          JSON.stringify({
+            masterItems: state.masterItems,
+            transactions: state.transactions,
+            transferRequests: state.transferRequests,
+            archivedMonths: state.archivedMonths,
+            autoMonthlyPdf: state.autoMonthlyPdf,
+            lastAutoGeneratedMonth: state.lastAutoGeneratedMonth,
+            savedAt: Date.now(),
+          })
+        );
+      } catch (_) {}
+    }
+
+    function loadLocalStateBackup() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STATE_STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.masterItems) && parsed.masterItems.length > 0) {
+          state.masterItems = parsed.masterItems.map((m, idx) => ({
+            id: m.id || `itm_${idx}`,
+            name: String(m.name || '').trim(),
+            unit: normalizeUnit(m.unit),
+            sortOrder: typeof m.sortOrder === 'number' ? m.sortOrder : idx + 1,
+          }));
+        }
+        if (Array.isArray(parsed.transactions) && parsed.transactions.length > 0) {
+          state.transactions = parsed.transactions;
+        }
+        if (Array.isArray(parsed.transferRequests)) {
+          state.transferRequests = parsed.transferRequests;
+        }
+        if (Array.isArray(parsed.archivedMonths) && parsed.archivedMonths.length > 0) {
+          state.archivedMonths = Array.from(new Set([getCurrentMonthKey(), ...parsed.archivedMonths])).sort();
+        }
+        if (typeof parsed.autoMonthlyPdf === 'boolean') {
+          state.autoMonthlyPdf = parsed.autoMonthlyPdf;
+        }
+        if (typeof parsed.lastAutoGeneratedMonth === 'string') {
+          state.lastAutoGeneratedMonth = parsed.lastAutoGeneratedMonth;
+        }
+      } catch (_) {}
+    }
+
+    const defaultWorkspaceId =
+      typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'warehouse-stock-ledger';
+    let workspaceId =
+      (typeof localStorage !== 'undefined' && localStorage.getItem(WORKSPACE_ID_STORAGE_KEY)) ||
+      defaultWorkspaceId;
+
     let app = null;
     let db = null;
     let auth = null;
@@ -893,6 +978,105 @@
     let hasSeededMaster = false;
     let hasSeededReportTransactions = false;
     let unsubscribers = [];
+
+    function parseFirebaseConfigInput(rawInput) {
+      if (!rawInput) return null;
+      if (typeof rawInput === 'object') return rawInput;
+      let text = String(rawInput).trim();
+      if (!text) return null;
+      const match = text.match(/\{[\s\S]*\}/);
+      if (match) {
+        text = match[0];
+      }
+      const normalizedJson = text
+        .replace(/,\s*([}\]])/g, '$1')
+        .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+      return JSON.parse(normalizedJson);
+    }
+
+    function resolveFirebaseConfig() {
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        const parsed = parseFirebaseConfigInput(__firebase_config);
+        if (parsed && parsed.apiKey) return parsed;
+      }
+      if (window.WAREHOUSE_FIREBASE_CONFIG && window.WAREHOUSE_FIREBASE_CONFIG.apiKey) {
+        return window.WAREHOUSE_FIREBASE_CONFIG;
+      }
+      try {
+        const saved = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+        if (saved) {
+          const parsed = parseFirebaseConfigInput(saved);
+          if (parsed && parsed.apiKey) return parsed;
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    function openCloudConfigModal() {
+      const modal = document.getElementById('cloudConfigModal');
+      if (!modal) return;
+      const wsInput = document.getElementById('inputWorkspaceId');
+      const cfgInput = document.getElementById('inputFirebaseJson');
+      if (wsInput) wsInput.value = workspaceId;
+      if (cfgInput) {
+        try {
+          const saved = localStorage.getItem(CLOUD_CONFIG_STORAGE_KEY);
+          cfgInput.value = saved || JSON.stringify(window.WAREHOUSE_FIREBASE_CONFIG || {}, null, 2);
+        } catch (_) {
+          cfgInput.value = '';
+        }
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeCloudConfigModal() {
+      const modal = document.getElementById('cloudConfigModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    async function saveCloudConfigFromModal() {
+      const wsInput = document.getElementById('inputWorkspaceId');
+      const cfgInput = document.getElementById('inputFirebaseJson');
+      const rawCfg = cfgInput ? cfgInput.value.trim() : '';
+      const nextWs = (wsInput ? wsInput.value.trim() : '') || 'warehouse-stock-ledger';
+
+      try {
+        const parsed = parseFirebaseConfigInput(rawCfg);
+        if (!parsed || !parsed.apiKey || !parsed.projectId) {
+          showToast('Enter a valid Firebase config with apiKey and projectId.');
+          return;
+        }
+        localStorage.setItem(CLOUD_CONFIG_STORAGE_KEY, JSON.stringify(parsed, null, 2));
+        localStorage.setItem(WORKSPACE_ID_STORAGE_KEY, nextWs);
+        workspaceId = nextWs;
+        closeCloudConfigModal();
+        showToast('Connecting to Firebase Cloud...');
+        await initCloudStorage();
+      } catch (err) {
+        console.error('Invalid Firebase config:', err);
+        showToast('Invalid Firebase config JSON.');
+      }
+    }
+
+    function clearSavedCloudConfig() {
+      try {
+        localStorage.removeItem(CLOUD_CONFIG_STORAGE_KEY);
+      } catch (_) {}
+      unsubscribers.forEach((unsub) => {
+        try { unsub(); } catch (_) {}
+      });
+      unsubscribers = [];
+      db = null;
+      currentUser = null;
+      closeCloudConfigModal();
+      saveLocalStateBackup();
+      setSyncStatus('synced', 'Local Mode');
+      showToast('Switched to Local Mode');
+    }
 
     function setSyncStatus(status, text) {
       const dot = document.getElementById('syncDot');
@@ -910,15 +1094,14 @@
       }
     }
 
-    // Shared public workspace path so every device opening the shared link syncs in real time
     function getSharedCollection(collectionName) {
       if (!db || !currentUser) return null;
-      return collection(db, 'artifacts', appId, 'public', 'data', `shared_${collectionName}`);
+      return collection(db, 'artifacts', workspaceId, 'public', 'data', `shared_${collectionName}`);
     }
 
     function getSharedDoc(collectionName, docId) {
       if (!db || !currentUser) return null;
-      return doc(db, 'artifacts', appId, 'public', 'data', `shared_${collectionName}`, docId);
+      return doc(db, 'artifacts', workspaceId, 'public', 'data', `shared_${collectionName}`, docId);
     }
 
     function withTimeout(promise, ms, label) {
@@ -930,6 +1113,7 @@
     }
 
     function loadFallbackDefaultsIfEmpty() {
+      loadLocalStateBackup();
       if (state.masterItems.length === 0) {
         state.masterItems = DEFAULT_MASTER_ITEMS.map((item, idx) => ({
           ...item,
@@ -939,6 +1123,7 @@
       if (state.transactions.length === 0) {
         state.transactions = INITIAL_REPORT_TRANSACTIONS.map((tx) => ({ ...tx }));
       }
+      saveLocalStateBackup();
       renderAll();
     }
 
@@ -948,7 +1133,7 @@
         const collectionsToMigrate = ['transactions', 'transferRequests', 'masterItems'];
         for (const colName of collectionsToMigrate) {
           const legacySnap = await getDocs(
-            collection(db, 'artifacts', appId, 'users', currentUser.uid, colName)
+            collection(db, 'artifacts', workspaceId, 'users', currentUser.uid, colName)
           );
           if (!legacySnap.empty) {
             const sharedSnap = await getDocs(getSharedCollection(colName));
@@ -972,6 +1157,7 @@
     }
 
     async function saveAppMeta() {
+      saveLocalStateBackup();
       if (!db || !currentUser) return;
       try {
         await setDoc(
@@ -1009,39 +1195,18 @@
       }
     }
 
-    async function seedInitialReportTransactions() {
-      if (!db || !currentUser || hasSeededReportTransactions) return;
-      hasSeededReportTransactions = true;
-      try {
-        const seedPromises = INITIAL_REPORT_TRANSACTIONS.map((tx) =>
-          setDoc(getSharedDoc('transactions', tx.id), { ...tx })
-        );
-        await Promise.all(seedPromises);
-        await saveAppMeta();
-      } catch (err) {
-        hasSeededReportTransactions = false;
-        console.error('Error seeding initial report transactions:', err);
-      }
-    }
-
     function attachCloudListeners() {
       if (!db || !currentUser) return;
 
-      // Clear any previous listeners before attaching fresh ones
       unsubscribers.forEach((unsub) => {
-        try {
-          unsub();
-        } catch (_) {}
+        try { unsub(); } catch (_) {}
       });
       unsubscribers = [];
 
-      let initialLoadsPending = 4;
       const markInitialLoadComplete = () => {
-        initialLoadsPending = Math.max(0, initialLoadsPending - 1);
         setSyncStatus('synced', 'Synced Across Devices');
       };
 
-      // 1. Master Items Listener (Shared across all devices)
       const masterCol = getSharedCollection('masterItems');
       const unsubMaster = onSnapshot(
         masterCol,
@@ -1061,6 +1226,7 @@
               ...item,
               sortOrder: idx + 1,
             }));
+            saveLocalStateBackup();
             renderAll();
             markInitialLoadComplete();
             await seedDefaultMasterItems();
@@ -1084,6 +1250,7 @@
           });
 
           state.masterItems = items;
+          saveLocalStateBackup();
           renderAll();
           markInitialLoadComplete();
         },
@@ -1095,7 +1262,6 @@
       );
       unsubscribers.push(unsubMaster);
 
-      // 2. Transactions Listener (Shared across all devices)
       const txCol = getSharedCollection('transactions');
       const unsubTx = onSnapshot(
         txCol,
@@ -1143,6 +1309,7 @@
           });
 
           state.transactions = list;
+          saveLocalStateBackup();
           syncMonthsFromTransactions();
           syncTransferRequestsWithTransactions();
           renderAll();
@@ -1155,7 +1322,6 @@
       );
       unsubscribers.push(unsubTx);
 
-      // 3. Transfer Requests Listener (Shared across all devices)
       const trCol = getSharedCollection('transferRequests');
       const unsubTr = onSnapshot(
         trCol,
@@ -1183,6 +1349,7 @@
           });
 
           state.transferRequests = list;
+          saveLocalStateBackup();
           syncTransferRequestsWithTransactions();
           renderAll();
           markInitialLoadComplete();
@@ -1194,7 +1361,6 @@
       );
       unsubscribers.push(unsubTr);
 
-      // 4. App Metadata Listener (Shared across all devices)
       const metaDocRef = getSharedDoc('settings', 'appMeta');
       const unsubMeta = onSnapshot(
         metaDocRef,
@@ -1212,6 +1378,7 @@
               state.lastAutoGeneratedMonth = d.lastAutoGeneratedMonth;
             }
           }
+          saveLocalStateBackup();
           renderAll();
           markInitialLoadComplete();
           checkAutoMonthlyPdfGeneration();
@@ -1227,25 +1394,16 @@
     async function initCloudStorage() {
       setSyncStatus('connecting', 'Connecting...');
 
-      // Watchdog ensures UI never stays permanently stuck in "Connecting..."
       const watchdog = setTimeout(() => {
         const label = document.getElementById('syncLabel');
         if (label && label.textContent === 'Connecting...') {
           loadFallbackDefaultsIfEmpty();
-          setSyncStatus('synced', 'Synced Across Devices');
+          setSyncStatus('synced', 'Local Mode');
         }
       }, 9000);
 
       try {
-        const rawConfig = typeof __firebase_config !== 'undefined' ? __firebase_config : null;
-        if (!rawConfig) {
-          clearTimeout(watchdog);
-          loadFallbackDefaultsIfEmpty();
-          setSyncStatus('synced', 'Local Mode');
-          return;
-        }
-
-        const firebaseConfig = typeof rawConfig === 'string' ? JSON.parse(rawConfig) : rawConfig;
+        const firebaseConfig = resolveFirebaseConfig();
         if (!firebaseConfig || !firebaseConfig.apiKey) {
           clearTimeout(watchdog);
           loadFallbackDefaultsIfEmpty();
@@ -1253,18 +1411,16 @@
           return;
         }
 
-        app = initializeApp(firebaseConfig);
+        app = initializeApp(firebaseConfig, `ledger_${workspaceId}`);
         auth = getAuth(app);
         db = getFirestore(app);
 
-        // Passive listener only — never initiates sign-in inside onAuthStateChanged
         onAuthStateChanged(auth, (user) => {
           if (user) {
             currentUser = user;
           }
         });
 
-        // Authenticate FIRST and await completion before any Firestore queries
         const customToken =
           typeof __initial_auth_token !== 'undefined' && __initial_auth_token
             ? String(__initial_auth_token)
@@ -1311,9 +1467,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // 4. MONTH ARCHIVE & TRANSFER REQUEST RECONCILIATION HELPERS
-    // -----------------------------------------------------------------------
     function getAvailableMonths() {
       const currentMonth = getCurrentMonthKey();
       const monthSet = new Set([currentMonth, ...state.archivedMonths]);
@@ -1376,6 +1529,7 @@
           createdAt: req.createdAt || Date.now(),
         };
         state.transactions.unshift(txObj);
+        saveLocalStateBackup();
         if (db && currentUser) {
           try {
             await setDoc(getSharedDoc('transactions', targetId), txObj);
@@ -1413,9 +1567,6 @@
       }, 3000);
     }
 
-    // -----------------------------------------------------------------------
-    // 5. NAVIGATION & MASTER RENDER COORDINATOR
-    // -----------------------------------------------------------------------
     function switchTab(tabName) {
       state.activeTab = tabName;
       const tabs = ['overview', 'transactions', 'transferRequest', 'itemMaster'];
@@ -1489,9 +1640,6 @@
       renderItemMaster();
     }
 
-    // -----------------------------------------------------------------------
-    // 6. RENDER TAB 1: OVERVIEW (ITEM STOCK BREAKDOWN)
-    // -----------------------------------------------------------------------
     function handleOverviewSearch(val) {
       state.overviewSearchQuery = val;
       renderOverview();
@@ -1593,9 +1741,6 @@
         .join('');
     }
 
-    // -----------------------------------------------------------------------
-    // 7. RENDER TAB 2: TRANSACTIONS
-    // -----------------------------------------------------------------------
     function handleTxSearch(val) {
       state.txSearchQuery = val;
       renderTransactions();
@@ -1661,7 +1806,6 @@
 
           return `
             <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-2.5 md:grid md:grid-cols-12 md:gap-3 hover:bg-slate-50/80 transition">
-              <!-- Mobile combined info + Desktop Date/Type -->
               <div class="min-w-0 flex-1 md:col-span-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="px-2 py-0.5 rounded-lg border text-[10px] font-extrabold uppercase ${badgeClass}">
@@ -1679,26 +1823,22 @@
                 }
               </div>
 
-              <!-- Desktop Item Description -->
               <div class="hidden md:block md:col-span-4 min-w-0">
                 <p class="text-[13px] font-bold text-slate-900 leading-snug break-words">
                   ${escapeHtml(tx.itemName)}
                 </p>
               </div>
 
-              <!-- Desktop Notes -->
               <div class="hidden md:block md:col-span-3 min-w-0">
                 <p class="text-xs text-slate-500 break-words">
                   ${tx.note ? escapeHtml(tx.note) : '<span class="text-slate-300">—</span>'}
                 </p>
               </div>
 
-              <!-- Quantity (Mobile inline + Desktop aligned column) -->
               <div class="flex items-center gap-1.5 shrink-0 md:col-span-2 md:justify-end">
                 <span class="text-xs font-extrabold ${isIn ? 'text-emerald-700' : 'text-rose-700'}">
                   ${sign}${formatQty(tx.qty)} ${escapeHtml(tx.unit)}
                 </span>
-                <!-- Mobile Actions -->
                 <div class="flex items-center gap-1 md:hidden">
                   <button
                     type="button"
@@ -1723,7 +1863,6 @@
                 </div>
               </div>
 
-              <!-- Desktop Actions Column -->
               <div class="hidden md:flex md:col-span-1 items-center justify-end gap-1">
                 <button
                   type="button"
@@ -1754,9 +1893,6 @@
         .join('');
     }
 
-    // -----------------------------------------------------------------------
-    // 8. RENDER TAB 3: TRANSFER REQUEST
-    // -----------------------------------------------------------------------
     function renderTransferRequest() {
       const listEl = document.getElementById('transferRequestList');
       const countEl = document.getElementById('trStatCount');
@@ -1854,9 +1990,6 @@
         .join('');
     }
 
-    // -----------------------------------------------------------------------
-    // 9. ITEM MASTER ADD & UNIT UPDATE HANDLERS
-    // -----------------------------------------------------------------------
     async function handleAddMasterItem() {
       const nameInput = document.getElementById('inputMasterItemName');
       const unitSelect = document.getElementById('selectMasterItemUnit');
@@ -1887,6 +2020,7 @@
       };
 
       state.masterItems.push(newItem);
+      saveLocalStateBackup();
       nameInput.value = '';
       renderAll();
 
@@ -1894,8 +2028,10 @@
       try {
         if (db && currentUser) {
           await setDoc(getSharedDoc('masterItems', newId), newItem);
+          setSyncStatus('synced', 'Synced Across Devices');
+        } else {
+          setSyncStatus('synced', 'Local Mode');
         }
-        setSyncStatus('synced', 'Synced Across Devices');
         showToast(`Added "${name}" to Master List`);
       } catch (err) {
         console.error('Add master item error:', err);
@@ -1909,14 +2045,17 @@
       if (!item) return;
       const newUnit = normalizeUnit(newUnitRaw);
       item.unit = newUnit;
+      saveLocalStateBackup();
       renderAll();
 
       setSyncStatus('saving', 'Saving...');
       try {
         if (db && currentUser) {
           await updateDoc(getSharedDoc('masterItems', itemId), { unit: newUnit });
+          setSyncStatus('synced', 'Synced Across Devices');
+        } else {
+          setSyncStatus('synced', 'Local Mode');
         }
-        setSyncStatus('synced', 'Synced Across Devices');
         showToast(`Updated unit to ${newUnit}`);
       } catch (err) {
         console.error('Update master unit error:', err);
@@ -1924,9 +2063,6 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // 10. RENDER TAB 4: ITEM MASTER (Editable Item Name & Unit Dropdown)
-    // -----------------------------------------------------------------------
     function handleMasterSearch(val) {
       state.masterSearchQuery = val;
       renderItemMaster();
@@ -1980,38 +2116,30 @@
         return;
       }
 
-      // Keep Overview, Transactions, and Transfer Request in sync with renamed item
       item.name = newName;
       const affectedTxs = state.transactions.filter((tx) => tx.itemName === oldName);
-      affectedTxs.forEach((tx) => {
-        tx.itemName = newName;
-      });
+      affectedTxs.forEach((tx) => { tx.itemName = newName; });
       const affectedReqs = state.transferRequests.filter((req) => req.itemName === oldName);
-      affectedReqs.forEach((req) => {
-        req.itemName = newName;
-      });
+      affectedReqs.forEach((req) => { req.itemName = newName; });
 
+      saveLocalStateBackup();
       renderAll();
       renderEntryItemDropdownList('');
 
       setSyncStatus('saving', 'Saving...');
       try {
         if (currentUser && db) {
-          await updateDoc(getSharedDoc('masterItems', itemId), {
-            name: newName,
-          });
+          await updateDoc(getSharedDoc('masterItems', itemId), { name: newName });
           for (const tx of affectedTxs) {
-            await updateDoc(getSharedDoc('transactions', tx.id), {
-              itemName: newName,
-            });
+            await updateDoc(getSharedDoc('transactions', tx.id), { itemName: newName });
           }
           for (const req of affectedReqs) {
-            await updateDoc(getSharedDoc('transferRequests', req.id), {
-              itemName: newName,
-            });
+            await updateDoc(getSharedDoc('transferRequests', req.id), { itemName: newName });
           }
+          setSyncStatus('synced', 'Synced Across Devices');
+        } else {
+          setSyncStatus('synced', 'Local Mode');
         }
-        setSyncStatus('synced', 'Synced Across Devices');
         showToast(`Renamed item to "${newName}"`);
       } catch (err) {
         console.error('Update master item name error:', err);
@@ -2092,7 +2220,6 @@
                 ${idx + 1}
               </div>
 
-              <!-- Editable Item Name Cell -->
               <button
                 type="button"
                 onclick="startEditMasterItem('${escapeHtml(item.id)}')"
@@ -2107,7 +2234,6 @@
                 </svg>
               </button>
 
-              <!-- Editable Unit Cell -->
               <div class="shrink-0 md:col-span-3">
                 <div class="relative w-fit">
                   <select
@@ -2123,7 +2249,6 @@
                 </div>
               </div>
 
-              <!-- Delete Item Button -->
               <div class="shrink-0 md:col-span-1 flex justify-end">
                 <button
                   type="button"
@@ -2143,9 +2268,6 @@
         .join('');
     }
 
-    // -----------------------------------------------------------------------
-    // 11. NEW / EDIT WAREHOUSE TRANSFER ENTRY MODAL & ITEM DROPDOWN
-    // -----------------------------------------------------------------------
     function setEntryType(type) {
       state.entryType = type === 'out' ? 'out' : 'in';
       const btnIn = document.getElementById('btnTypeIn');
@@ -2389,6 +2511,7 @@
           req.note = note;
         });
 
+        saveLocalStateBackup();
         renderAll();
 
         try {
@@ -2398,8 +2521,10 @@
               await setDoc(getSharedDoc('transferRequests', req.id), req);
             }
             await saveAppMeta();
+            setSyncStatus('synced', 'Synced Across Devices');
+          } else {
+            setSyncStatus('synced', 'Local Mode');
           }
-          setSyncStatus('synced', 'Synced Across Devices');
           showToast('Transfer entry updated');
         } catch (err) {
           console.error('Error updating transfer:', err);
@@ -2409,36 +2534,14 @@
         return;
       }
 
-      // New Entry: Record in BOTH Transactions and Transfer Request
       const newId = `tx_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const nowTs = Date.now();
-      const txObj = {
-        id: newId,
-        type,
-        itemName,
-        qty,
-        unit,
-        date,
-        note,
-        createdAt: nowTs,
-      };
-      const reqObj = {
-        id: newId,
-        txId: newId,
-        type,
-        itemName,
-        qty,
-        unit,
-        date,
-        note,
-        selected: true,
-        createdAt: nowTs,
-      };
+      const txObj = { id: newId, type, itemName, qty, unit, date, note, createdAt: nowTs };
+      const reqObj = { id: newId, txId: newId, type, itemName, qty, unit, date, note, selected: true, createdAt: nowTs };
 
       state.transactions.unshift(txObj);
       state.transferRequests.unshift(reqObj);
 
-      // Ensure new transaction is immediately visible in Transactions view
       if (monthKey >= getCurrentMonthKey()) {
         state.txSelectedMonth = monthKey;
       }
@@ -2448,6 +2551,7 @@
       if (txSearchInput) txSearchInput.value = '';
       setTxTypeFilter('all');
 
+      saveLocalStateBackup();
       renderAll();
 
       try {
@@ -2455,8 +2559,10 @@
           await setDoc(getSharedDoc('transactions', newId), txObj);
           await setDoc(getSharedDoc('transferRequests', newId), reqObj);
           await saveAppMeta();
+          setSyncStatus('synced', 'Synced Across Devices');
+        } else {
+          setSyncStatus('synced', 'Local Mode');
         }
-        setSyncStatus('synced', 'Synced Across Devices');
         showToast('Saved to Transactions & Transfer Request');
       } catch (err) {
         console.error('Error saving transfer:', err);
@@ -2465,13 +2571,11 @@
       }
     }
 
-    // -----------------------------------------------------------------------
-    // 12. TRANSFER REQUEST SELECTION & CONFIRMATION MODALS
-    // -----------------------------------------------------------------------
     async function toggleTransferRequestSelect(reqId, isSelected) {
       const req = state.transferRequests.find((r) => r.id === reqId);
       if (!req) return;
       req.selected = Boolean(isSelected);
+      saveLocalStateBackup();
       renderTransferRequest();
 
       if (db && currentUser) {
@@ -2485,9 +2589,8 @@
 
     async function toggleSelectAllTransferRequests(isSelected) {
       const flag = Boolean(isSelected);
-      state.transferRequests.forEach((r) => {
-        r.selected = flag;
-      });
+      state.transferRequests.forEach((r) => { r.selected = flag; });
+      saveLocalStateBackup();
       renderTransferRequest();
 
       if (db && currentUser) {
@@ -2541,6 +2644,7 @@
         onConfirm: async () => {
           const toDelete = [...state.transferRequests];
           state.transferRequests = [];
+          saveLocalStateBackup();
           renderAll();
           setSyncStatus('saving', 'Saving...');
           try {
@@ -2548,8 +2652,10 @@
               await Promise.all(
                 toDelete.map((r) => deleteDoc(getSharedDoc('transferRequests', r.id)))
               );
+              setSyncStatus('synced', 'Synced Across Devices');
+            } else {
+              setSyncStatus('synced', 'Local Mode');
             }
-            setSyncStatus('synced', 'Synced Across Devices');
             showToast('Transfer Request batch cleared');
           } catch (err) {
             console.error('Clear transfer requests error:', err);
@@ -2576,6 +2682,7 @@
           state.transferRequests = state.transferRequests.filter(
             (r) => r.txId !== txId && r.id !== txId
           );
+          saveLocalStateBackup();
           renderAll();
           setSyncStatus('saving', 'Saving...');
           try {
@@ -2584,8 +2691,10 @@
               for (const r of linkedReqs) {
                 await deleteDoc(getSharedDoc('transferRequests', r.id));
               }
+              setSyncStatus('synced', 'Synced Across Devices');
+            } else {
+              setSyncStatus('synced', 'Local Mode');
             }
-            setSyncStatus('synced', 'Synced Across Devices');
             showToast('Transaction deleted');
           } catch (err) {
             console.error('Delete transaction error:', err);
@@ -2604,13 +2713,16 @@
         confirmLabel: 'Remove',
         onConfirm: async () => {
           state.masterItems = state.masterItems.filter((m) => m.id !== itemId);
+          saveLocalStateBackup();
           renderAll();
           setSyncStatus('saving', 'Saving...');
           try {
             if (db && currentUser) {
               await deleteDoc(getSharedDoc('masterItems', itemId));
+              setSyncStatus('synced', 'Synced Across Devices');
+            } else {
+              setSyncStatus('synced', 'Local Mode');
             }
-            setSyncStatus('synced', 'Synced Across Devices');
             showToast('Item removed from Master List');
           } catch (err) {
             console.error('Delete master item error:', err);
@@ -2620,9 +2732,6 @@
       });
     }
 
-    // -----------------------------------------------------------------------
-    // 13. PDF REPORT GENERATORS (TRANSFER REQUEST & MONTHLY 1ST-TO-END)
-    // -----------------------------------------------------------------------
     function getJsPdfConstructor() {
       if (window.jspdf && typeof window.jspdf.jsPDF === 'function') {
         return window.jspdf.jsPDF;
@@ -2652,7 +2761,6 @@
       const docPdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
       const todayStr = getTodayIso();
 
-      // Header Banner
       docPdf.setFillColor(15, 23, 42);
       docPdf.rect(14, 14, 182, 22, 'F');
       docPdf.setTextColor(255, 255, 255);
@@ -2667,7 +2775,6 @@
         31
       );
 
-      // Detailed Entries Table
       const detailRows = selectedItems.map((item, index) => [
         String(index + 1),
         item.date || todayStr,
@@ -2697,7 +2804,6 @@
         margin: { left: 14, right: 14 },
       });
 
-      // Item-Wise Summary Aggregation
       const summaryMap = new Map();
       selectedItems.forEach((item) => {
         const key = `${item.itemName}__${normalizeUnit(item.unit)}`;
@@ -2745,7 +2851,6 @@
         margin: { left: 14, right: 14 },
       });
 
-      // Sign-off Block
       const sigY = Math.min((docPdf.lastAutoTable?.finalY || 140) + 18, 270);
       docPdf.setDrawColor(148, 163, 184);
       docPdf.setFontSize(8.5);
@@ -2827,7 +2932,6 @@
         return;
       }
 
-      // Build complete item catalog (Master Items + any historical transaction items)
       const itemMap = new Map();
       state.masterItems.forEach((m) => {
         itemMap.set(m.name, {
@@ -2882,7 +2986,6 @@
 
       const docPdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
 
-      // Header Banner
       docPdf.setFillColor(15, 23, 42);
       docPdf.rect(14, 14, 182, 24, 'F');
       docPdf.setTextColor(255, 255, 255);
@@ -2897,7 +3000,6 @@
         32
       );
 
-      // Section 1: Item Stock Statement
       docPdf.setTextColor(15, 23, 42);
       docPdf.setFont('helvetica', 'bold');
       docPdf.setFontSize(10);
@@ -2922,7 +3024,6 @@
         margin: { left: 14, right: 14 },
       });
 
-      // Section 2: Monthly Transfer Log
       const logStartY = (docPdf.lastAutoTable?.finalY || 100) + 10;
       docPdf.setFont('helvetica', 'bold');
       docPdf.setFontSize(10);
@@ -2994,9 +3095,6 @@
       }, 900);
     }
 
-    // -----------------------------------------------------------------------
-    // 14. EXPOSE ALL HANDLERS GLOBALLY FOR INLINE HTML EVENTS
-    // -----------------------------------------------------------------------
     window.switchTab = switchTab;
     window.handleOverviewSearch = handleOverviewSearch;
     window.handleTxSearch = handleTxSearch;
@@ -3029,17 +3127,21 @@
     window.updatePdfPeriodLabel = updatePdfPeriodLabel;
     window.handleToggleAutoMonthly = handleToggleAutoMonthly;
     window.downloadMonthlyFullReportPdf = downloadMonthlyFullReportPdf;
+    window.openCloudConfigModal = openCloudConfigModal;
+    window.closeCloudConfigModal = closeCloudConfigModal;
+    window.saveCloudConfigFromModal = saveCloudConfigFromModal;
+    window.clearSavedCloudConfig = clearSavedCloudConfig;
 
-    // Desktop keyboard Escape handler to close active modals cleanly
     document.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
         closeEntryModal();
         closePdfModal();
         closeConfirmModal();
+        closeCloudConfigModal();
       }
     });
 
-    // Immediate UI boot + Cloud Storage sync
+    loadLocalStateBackup();
     renderAll();
     initCloudStorage();
   </script>
