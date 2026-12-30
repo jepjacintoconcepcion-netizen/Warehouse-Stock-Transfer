@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Warehouse Stock Transfer</title>
+  <meta name="application-name" content="Warehouse Transfer" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Warehouse Transfer" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#006241" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="192x192" href="./icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            sbux: {
+              dark: '#1E3932',
+              green: '#006241',
+              accent: '#00754A',
+              light: '#D4E9E2',
+              mint: '#F1F8F5',
+              gold: '#CBA258',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+
+  <script>
+    window.WAREHOUSE_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDXyW-Ixov3Aoh0hgp62vncszEZwzZktOI",
+      authDomain: "warehouse-transfer-b3ef9.firebaseapp.com",
+      projectId: "warehouse-transfer-b3ef9",
+      storageBucket: "warehouse-transfer-b3ef9.firebasestorage.app",
+      messagingSenderId: "317342320552",
+      appId: "1:317342320552:web:ac7a7320a42714b2913f9d",
+      measurementId: "G-B33B6L8GV7"
+    };
+  </script>
+
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #F4F7F6; -webkit-tap-highlight-color: transparent; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+  <!-- TOP HEADER & NAVIGATION TABS -->
+  <header class="bg-[#006241] text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 pt-3 pb-0">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-full bg-[#1E3932] border-2 border-[#D4E9E2] flex items-center justify-center shadow-inner shrink-0">
+            <svg class="w-5 h-5 text-[#CBA258]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-lg font-bold leading-tight tracking-tight truncate">Warehouse Stock Transfer</h1>
+            <p class="text-[11px] sm:text-xs text-[#D4E9E2] font-medium truncate">Inventory &amp; Transfer Portal</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div class="bg-[#1E3932]/80 border border-[#00754A] px-2.5 py-1 rounded-full flex items-center gap-1.5 text-[11px] font-medium text-[#D4E9E2] whitespace-nowrap">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0"></span>
+            <span id="syncLabel" class="whitespace-nowrap">Connecting...</span>
+          </div>
+
+          <button type="button" onclick="openPdfModal()"
+            class="bg-[#1E3932] hover:bg-[#142823] text-[#D4E9E2] border border-[#00754A] text-xs font-semibold px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1.5 transition shadow-sm cursor-pointer">
+            <svg class="w-3.5 h-3.5 text-[#CBA258]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span>PDF</span>
+          </button>
+        </div>
+      </div>
+
+      <nav class="grid grid-cols-4 gap-1 sm:gap-1.5 pt-1" aria-label="Navigation Tabs">
+        <button id="tabBtn-overview" onclick="switchTab('overview')"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-white text-[#006241] shadow-sm cursor-pointer">
+          <span class="truncate">Overview</span>
+        </button>
+        <button id="tabBtn-transferIn" onclick="switchTab('transferIn')"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-[#004d33] text-[#D4E9E2] hover:bg-[#00573a] cursor-pointer">
+          <span class="truncate">Transfer In</span>
+        </button>
+        <button id="tabBtn-transferOut" onclick="switchTab('transferOut')"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-[#004d33] text-[#D4E9E2] hover:bg-[#00573a] cursor-pointer">
+          <span class="truncate">Transfer Out</span>
+        </button>
+        <button id="tabBtn-itemMaster" onclick="switchTab('itemMaster')"
+          class="flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-[#004d33] text-[#D4E9E2] hover:bg-[#00573a] cursor-pointer">
+          <span class="truncate">Item Master</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-6 py-4 pb-20 space-y-4">
+
+    <!-- TAB 1: OVERVIEW -->
+    <section id="view-overview" class="space-y-4">
+      <div class="bg-[#F1F8F5] border border-[#D4E9E2] rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#1E3932] uppercase tracking-wide">ITEM STOCK BREAKDOWN</h2>
+            <p class="text-xs text-[#006241] font-medium mt-0.5">Live warehouse balance (Boxes &amp; Loose items) saved in Overview</p>
+          </div>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+            <button type="button" onclick="downloadBlankInventoryPdf()"
+              class="bg-[#006241] hover:bg-[#1E3932] text-white text-xs font-bold px-3.5 py-2 rounded-xl flex items-center justify-center gap-1.5 transition shadow-sm cursor-pointer whitespace-nowrap shrink-0">
+              <svg class="w-3.5 h-3.5 text-[#CBA258]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              <span>Blank Sheet</span>
+            </button>
+            <div class="relative w-full sm:w-72">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z"/>
+              </svg>
+              <input type="text" id="inputOverviewSearch" oninput="renderOverview()"
+                placeholder="Search item stock..."
+                class="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-[#006241]" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="hidden md:grid md:grid-cols-12 md:gap-4 px-5 py-3 bg-[#D4E9E2] text-[#1E3932] text-xs font-extrabold uppercase tracking-wider border-b border-[#b9dcd0]">
+          <div class="col-span-1">#</div>
+          <div class="col-span-4">Item Description</div>
+          <div class="col-span-2 text-right">In (+)</div>
+          <div class="col-span-2 text-right">Out (-)</div>
+          <div class="col-span-2 text-right">Balance</div>
+          <div class="col-span-1 text-right">Edit</div>
+        </div>
+        <div id="overviewItemList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+
+    <!-- TAB 2: TRANSFER IN -->
+    <section id="view-transferIn" class="hidden space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+      <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#1E3932]">Transfer In Batch</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Items going into the warehouse from the coffee shop.</p>
+          </div>
+          <button type="button" onclick="openNewEntryModal('in')"
+            class="shrink-0 px-3 py-2 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white transition cursor-pointer">
+            + Record
+          </button>
+        </div>
+
+        <button type="button" onclick="saveBatchToOverview('in')"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#00754A] hover:bg-[#006241] text-xs font-bold text-white shadow-sm transition cursor-pointer">
+          Save Selected to Overview
+        </button>
+
+        <button type="button" onclick="downloadDirectionPdf('in')"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#1E3932] hover:bg-[#132621] text-xs font-bold text-white shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 text-[#CBA258]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Create Transfer In PDF</span>
+        </button>
+
+        <button type="button" onclick="openClearBatchConfirm('in')"
+          class="w-full py-2 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 transition cursor-pointer">
+          Clear Batch
+        </button>
+      </div>
+
+      <div class="lg:col-span-8 space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center gap-2">
+          <input type="text" id="inputInSearch" oninput="renderTransferList('in')" placeholder="Search Transfer In items..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#006241]" />
+          <select id="selectInMonth" onchange="renderTransferList('in')"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-[#1E3932] focus:outline-none focus:ring-2 focus:ring-[#006241]"></select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-[#F1F8F5] border-b border-[#D4E9E2] flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-[#1E3932] cursor-pointer">
+              <input type="checkbox" id="chkSelectAllIn" onchange="toggleSelectAllDirection('in', this.checked)"
+                class="w-4 h-4 rounded border-slate-300 text-[#006241] focus:ring-[#006241]" />
+              <span>Select all for PDF / Save</span>
+            </label>
+            <span id="inSelectedLabel" class="text-[11px] font-bold text-[#006241]">0 selected</span>
+          </div>
+          <div id="transferInList" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TRANSFER OUT -->
+    <section id="view-transferOut" class="hidden space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+      <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold text-[#1E3932]">Transfer Out Batch</h2>
+            <p class="text-[11px] text-slate-500 mt-0.5">Items going out from the warehouse to the coffee shop.</p>
+          </div>
+          <button type="button" onclick="openNewEntryModal('out')"
+            class="shrink-0 px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white transition cursor-pointer">
+            + Record
+          </button>
+        </div>
+
+        <button type="button" onclick="saveBatchToOverview('out')"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#00754A] hover:bg-[#006241] text-xs font-bold text-white shadow-sm transition cursor-pointer">
+          Save Selected to Overview
+        </button>
+
+        <button type="button" onclick="downloadDirectionPdf('out')"
+          class="w-full py-2.5 px-4 rounded-xl bg-[#1E3932] hover:bg-[#132621] text-xs font-bold text-white shadow-sm flex items-center justify-center gap-2 transition cursor-pointer">
+          <svg class="w-4 h-4 text-[#CBA258]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span>Create Transfer Out PDF</span>
+        </button>
+
+        <button type="button" onclick="openClearBatchConfirm('out')"
+          class="w-full py-2 px-4 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-xs font-bold text-rose-700 transition cursor-pointer">
+          Clear Batch
+        </button>
+      </div>
+
+      <div class="lg:col-span-8 space-y-3">
+        <div class="bg-white rounded-2xl border border-slate-200 p-3 shadow-sm flex items-center gap-2">
+          <input type="text" id="inputOutSearch" oninput="renderTransferList('out')" placeholder="Search Transfer Out items..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#006241]" />
+          <select id="selectOutMonth" onchange="renderTransferList('out')"
+            class="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-[#1E3932] focus:outline-none focus:ring-2 focus:ring-[#006241]"></select>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 py-3 bg-[#F1F8F5] border-b border-[#D4E9E2] flex items-center justify-between">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-[#1E3932] cursor-pointer">
+              <input type="checkbox" id="chkSelectAllOut" onchange="toggleSelectAllDirection('out', this.checked)"
+                class="w-4 h-4 rounded border-slate-300 text-[#006241] focus:ring-[#006241]" />
+              <span>Select all for PDF / Save</span>
+            </label>
+            <span id="outSelectedLabel" class="text-[11px] font-bold text-[#006241]">0 selected</span>
+          </div>
+          <div id="transferOutList" class="divide-y divide-slate-100"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: ITEM MASTER -->
+    <section id="view-itemMaster" class="hidden space-y-4 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-5 lg:items-start">
+      <div class="lg:col-span-4 lg:sticky lg:top-28 bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-3">
+        <div>
+          <h2 class="text-sm sm:text-base font-extrabold text-[#1E3932]">Add Master Item</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Configure Box Unit and Loose Unit (Pkts / Pcs / SLV).</p>
+        </div>
+        <form onsubmit="handleAddMasterItem(); return false;" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Item Name</label>
+            <input type="text" id="inputMasterItemName" required placeholder="e.g., SBUX 12oz Hot Paper Cups"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#006241]" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Box Unit</label>
+              <select id="selectMasterItemUnit"
+                class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#006241]">
+                <option value="Box" selected>Box</option>
+                <option value="Carton">Carton</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Loose Unit</label>
+              <select id="selectMasterItemLooseUnit"
+                class="w-full px-3 py-2.5 rounded-xl border border-[#b9dcd0] bg-[#F1F8F5] text-xs font-bold text-[#006241] focus:outline-none focus:ring-2 focus:ring-[#006241]">
+                <option value="Pkts" selected>Pkts</option>
+                <option value="Pcs">Pcs</option>
+                <option value="SLV">SLV</option>
+              </select>
+            </div>
+          </div>
+          <button type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white shadow-sm transition cursor-pointer">
+            + Add Item to Master List
+          </button>
+        </form>
+      </div>
+
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-3.5 sm:px-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <h3 class="text-xs sm:text-sm font-extrabold text-[#1E3932]">Item Master Directory</h3>
+            <span id="masterCountBadge" class="px-2 py-0.5 rounded-full bg-[#D4E9E2] text-[11px] font-bold text-[#006241]">0</span>
+          </div>
+          <input type="text" id="inputMasterSearch" oninput="renderItemMaster()" placeholder="Search master items..."
+            class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#006241]" />
+        </div>
+        <div id="masterItemList" class="divide-y divide-slate-100"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: NEW TRANSFER -->
+  <div id="entryModal" onclick="if (event.target === this) closeEntryModal();" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-900/60 backdrop-blur-xs p-0 sm:p-4">
+    <div class="w-full max-w-md sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-[#006241] text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="entryModalTitle" class="text-base font-bold">New Warehouse Transfer</h3>
+        <button type="button" onclick="closeEntryModal()" class="text-white/80 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveEntry(); return false;" class="p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-slate-100">
+          <button type="button" id="btnTypeIn" onclick="setEntryType('in')" class="py-2.5 px-3 rounded-xl text-xs font-bold bg-[#00754A] text-white cursor-pointer">+ Transfer In</button>
+          <button type="button" id="btnTypeOut" onclick="setEntryType('out')" class="py-2.5 px-3 rounded-xl text-xs font-bold text-slate-600 cursor-pointer">- Transfer Out</button>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Item Name</label>
+          <select id="selectEntryItem" onchange="onSelectEntryItemChange()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-xs sm:text-sm font-semibold"></select>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Box Quantity</label>
+            <input type="number" id="inputEntryQtyBox" step="any" min="0" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Box Unit</label>
+            <select id="selectEntryUnitBox" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="Box">Box</option>
+              <option value="Carton">Carton</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-5 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-[#006241] mb-1">Loose Quantity (Pkts/Pcs/SLV)</label>
+            <input type="number" id="inputEntryQtyLoose" step="any" min="0" placeholder="0" class="w-full px-3.5 py-2.5 rounded-xl border border-[#b9dcd0] bg-[#F1F8F5] text-sm font-bold text-[#006241]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-[#006241] mb-1">Loose Unit</label>
+            <select id="selectEntryUnitLoose" class="w-full px-3 py-2.5 rounded-xl border border-[#b9dcd0] bg-[#F1F8F5] text-xs font-bold text-[#006241]">
+              <option value="Pkts">Pkts</option>
+              <option value="Pcs">Pcs</option>
+              <option value="SLV">SLV</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Date</label>
+          <input type="date" id="inputEntryDate" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Notes / Reference (Optional)</label>
+          <input type="text" id="inputEntryNote" placeholder="e.g., Morning dispatch" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs" />
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEntryModal()" class="w-1/3 py-3 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="w-2/3 py-3 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white cursor-pointer">Save Transfer</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT OVERVIEW ITEM -->
+  <div id="editOverviewModal" onclick="if (event.target === this) closeEditOverviewModal();" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-[#1E3932] text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold">Adjust Overview Item</h3>
+        <button type="button" onclick="closeEditOverviewModal()" class="text-white/80 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <form onsubmit="handleSaveOverviewEdit(); return false;" class="p-5 space-y-4">
+        <input type="hidden" id="editOverviewOrigName" />
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Item Name</label>
+          <input type="text" id="editOverviewName" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs font-bold" />
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Box Balance</label>
+            <input type="number" id="editOverviewBoxBal" step="any" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm font-bold" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">Box Unit</label>
+            <select id="editOverviewBoxUnit" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-white text-xs font-bold">
+              <option value="Box">Box</option>
+              <option value="Carton">Carton</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-5 gap-2">
+          <div class="col-span-3">
+            <label class="block text-[11px] font-bold text-[#006241] mb-1">Loose Balance</label>
+            <input type="number" id="editOverviewLooseBal" step="any" class="w-full px-3.5 py-2.5 rounded-xl border border-[#b9dcd0] bg-[#F1F8F5] text-sm font-bold text-[#006241]" />
+          </div>
+          <div class="col-span-2">
+            <label class="block text-[11px] font-bold text-[#006241] mb-1">Loose Unit</label>
+            <select id="editOverviewLooseUnit" class="w-full px-3 py-2.5 rounded-xl border border-[#b9dcd0] bg-[#F1F8F5] text-xs font-bold text-[#006241]">
+              <option value="Pkts">Pkts</option>
+              <option value="Pcs">Pcs</option>
+              <option value="SLV">SLV</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeEditOverviewModal()" class="w-1/3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer">Cancel</button>
+          <button type="submit" class="w-2/3 py-2.5 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white cursor-pointer">Save Adjustment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PDF -->
+  <div id="pdfModal" onclick="if (event.target === this) closePdfModal();" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-[#1E3932] text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold">Full Warehouse Report</h3>
+          <p id="pdfPeriodSubtitle" class="text-[11px] text-[#D4E9E2]">Select Month (1st – End of Month)</p>
+        </div>
+        <button type="button" onclick="closePdfModal()" class="text-white/80 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-2xl bg-[#F1F8F5] border border-[#D4E9E2] p-3.5 text-xs space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="selectPdfMonth" class="font-bold text-[#1E3932]">Reporting Month</label>
+            <span id="pdfDateRangeText" class="text-[11px] font-semibold text-[#006241]"></span>
+          </div>
+          <select id="selectPdfMonth" onchange="updatePdfPeriodDisplay()"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-[#b9dcd0] bg-white text-xs font-bold text-[#1E3932] focus:outline-none focus:ring-2 focus:ring-[#006241] cursor-pointer"></select>
+        </div>
+        <button type="button" id="btnDownloadReportPdf" onclick="downloadFullReportPdf()"
+          class="w-full py-3 px-4 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white shadow-sm cursor-pointer">
+          Download Selected Month PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM -->
+  <div id="confirmModal" onclick="if (event.target === this) closeConfirmModal();" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200 p-5 space-y-4">
+      <div>
+        <h3 id="confirmTitle" class="text-base font-extrabold text-slate-900">Confirm</h3>
+        <p id="confirmMessage" class="text-xs text-slate-600 mt-1"></p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">Cancel</button>
+        <button type="button" id="btnConfirmAction" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-xs font-bold text-white cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBanner" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden max-w-[92vw] px-4 py-3 rounded-2xl bg-[#1E3932] text-white text-xs font-semibold shadow-xl">
+    <span id="toastMessage">Saved</span>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    const LOCAL_KEY = 'warehouse_sbux_state_v2';
+    const DEFAULT_MASTER_ITEMS = [
+      { id: 'def_1', name: 'SAFCO 12oz Brown Ripple Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_2', name: 'SAFCO 8oz Brown Ripple Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_3', name: 'SAFCO 4oz Brown Ripple Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_4', name: 'SAFCO CPLA Lids - 12oz Brown Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_5', name: 'SAFCO CPLA Lids - 8oz Brown cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_6', name: 'SAFCO CPLA Lids - 4oz Brown Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_7', name: 'SAFCO Clear 12oz Cup - Smoothies Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_8', name: 'SAFCO Clear 16oz Cup - Juice Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_9', name: 'SAFCO Flat Lid for 12/16oz Clear Cup', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_10', name: 'SAFCO Straw Sugar Cane', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_11', name: 'SAFCO Kraft Window Box - Large', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_12', name: 'SAFCO Kraft Window Box - Small', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_13', name: 'SAFCO Tin Tie Bags', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_14', name: 'SAFCO Cookies Pouch', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_15', name: 'SAFCO Cutlery Set', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_16', name: 'SAFCO Disposable Spoon', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_17', name: 'SAFCO Disposable Fork', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_18', name: 'Bagasse Round Plate 7" - Events Pate', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_19', name: 'SAFCO 4 Cup tray', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_20', name: 'SAFCO Plastic Clear Triangular Cake Container', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_21', name: 'Hairnet', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_22', name: 'Healthcare Meal Box', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_23', name: 'Healthcare Foam Divider', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_24', name: 'Healthcare Meal Box Handle', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_25', name: 'Kings Brown Bag Small', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_26', name: 'Kings Brown Bag Medium', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_27', name: 'Kings Brown Bag Large', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_28', name: 'SBUX 12oz HOT PAPER CUPS (TALL)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_29', name: 'SBUX 16oz HOT PAPER CUPS (GRANDE)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_30', name: 'SBUX 8oz HOT PAPER CUPS (FLAT WHITE)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_31', name: 'SBUX 4oz HOT PAPER CUPS (ESPRESSO)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_32', name: 'SBUX FIBER LIDS - 12/16OZ', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_33', name: 'SBUX 8OZ LIDS FLAT WHITE', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_34', name: 'SBUX Cup Sleeves - 12/16oz', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_35', name: 'SBUX Cup Sleeves - 8oz', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_36', name: 'SBUX 12oz Cold Cups (Tall)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_37', name: 'SBUX 16oz Cold Cups (Grande)', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_38', name: 'SBUX Flat Lids Cold - 12oz', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_39', name: 'SBUX Flat Lids Cold - 16oz', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_40', name: 'SBUX Dome Lids Cold - 12oz', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_41', name: 'SBUX Dome Lids Cold - 16oz', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_42', name: 'SBUX Dispenser Napkin', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_43', name: 'SBUX Paper Straw', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_44', name: 'SBUX Wooden Stirrer', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_45', name: 'SBUX 12oz Hot Holiday Cup', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_46', name: 'SBUX 16oz Hot Holiday Cup', unit: 'Box', looseUnit: 'SLV' },
+      { id: 'def_47', name: 'Printer Rolls Micros Big', unit: 'Box', looseUnit: 'Pcs' },
+      { id: 'def_48', name: 'Healthcare Meal Box Strap', unit: 'Box', looseUnit: 'Pkts' },
+      { id: 'def_49', name: 'SBUX 16oz Holiday Paper Cup', unit: 'Box', looseUnit: 'SLV' },
+    ];
+
+    function normalizeUnit(u) {
+      const s = String(u || '').trim().toLowerCase();
+      if (s === 'carton' || s === 'ctn') return 'Carton';
+      if (s === 'box') return 'Box';
+      if (s === 'pcs' || s === 'pieces' || s === 'piece') return 'Pcs';
+      if (s === 'slv' || s === 'sleeve' || s === 'sleeves') return 'SLV';
+      return 'Pkts';
+    }
+
+    function todayIso() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function fmtQty(n) {
+      const num = Math.round(((Number(n) || 0) + Number.EPSILON) * 100) / 100;
+      return Number.isInteger(num) ? String(num) : num.toFixed(2);
+    }
+
+    function esc(s) {
+      return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    const state = {
+      activeTab: 'overview',
+      entryType: 'in',
+      editingMasterId: null,
+      masterItems: DEFAULT_MASTER_ITEMS.map((m, i) => ({ ...m, sortOrder: i + 1 })),
+      transactions: [],
+      overviewLedger: [],
+    };
+
+    let db = null, currentUser = null;
+    const workspaceId = 'warehouse-stock-ledger';
+    const colRef = (name) => collection(db, 'artifacts', workspaceId, 'public', 'data', `shared_${name}`);
+    const docRef = (name, id) => doc(db, 'artifacts', workspaceId, 'public', 'data', `shared_${name}`, id);
+
+    function setSync(status, text) {
+      const dot = document.getElementById('syncDot');
+      const lbl = document.getElementById('syncLabel');
+      if (lbl) lbl.textContent = text;
+      if (dot) dot.className = status === 'synced'
+        ? 'w-2 h-2 rounded-full bg-emerald-400 shrink-0'
+        : status === 'error'
+        ? 'w-2 h-2 rounded-full bg-rose-400 shrink-0'
+        : 'w-2 h-2 rounded-full bg-amber-400 animate-pulse shrink-0';
+    }
+
+    function showToast(msg) {
+      const b = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      b.classList.remove('hidden');
+      clearTimeout(window._t);
+      window._t = setTimeout(() => b.classList.add('hidden'), 2600);
+    }
+
+    function saveLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({
+          masterItems: state.masterItems,
+          transactions: state.transactions,
+          overviewLedger: state.overviewLedger,
+        }));
+      } catch (_) {}
+    }
+
+    function loadLocal() {
+      try {
+        const p = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+        if (!p) return;
+        if (Array.isArray(p.masterItems) && p.masterItems.length) state.masterItems = p.masterItems;
+        if (Array.isArray(p.transactions)) state.transactions = p.transactions;
+        if (Array.isArray(p.overviewLedger)) state.overviewLedger = p.overviewLedger;
+      } catch (_) {}
+    }
+
+    async function initCloud() {
+      const timer = setTimeout(() => {
+        if (!currentUser) setSync('error', 'Local Mode');
+      }, 6000);
+      try {
+        const app = initializeApp(window.WAREHOUSE_FIREBASE_CONFIG);
+        const auth = getAuth(app);
+        db = getFirestore(app);
+        const cred = await signInAnonymously(auth);
+        currentUser = cred.user;
+        clearTimeout(timer);
+        setSync('synced', 'Synced');
+
+        onSnapshot(colRef('masterItems'), (snap) => {
+          if (!snap.empty) {
+            const arr = [];
+            snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
+            arr.sort((a, b) => (a.sortOrder || 999) - (b.sortOrder || 999));
+            state.masterItems = arr;
+            saveLocal(); renderAll();
+          }
+        });
+        onSnapshot(colRef('transactions'), (snap) => {
+          const arr = [];
+          snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
+          arr.sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+          state.transactions = arr;
+          saveLocal(); renderAll();
+        });
+        onSnapshot(colRef('overviewLedger'), (snap) => {
+          const arr = [];
+          snap.forEach((d) => arr.push({ id: d.id, ...d.data() }));
+          state.overviewLedger = arr;
+          saveLocal(); renderAll();
+        });
+      } catch (e) {
+        clearTimeout(timer);
+        console.warn(e);
+        setSync('error', 'Local Mode');
+      }
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      ['overview', 'transferIn', 'transferOut', 'itemMaster'].forEach((t) => {
+        document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tabBtn-${t}`);
+        btn.className = t === tab
+          ? 'flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-white text-[#006241] shadow-sm cursor-pointer'
+          : 'flex items-center justify-center gap-1 py-2.5 px-2 rounded-t-xl font-bold text-[11px] sm:text-sm transition-all bg-[#004d33] text-[#D4E9E2] hover:bg-[#00573a] cursor-pointer';
+      });
+      renderAll();
+    }
+
+    function computeOverviewRows() {
+      const map = new Map();
+      state.masterItems.forEach((m) => {
+        map.set(m.name, {
+          name: m.name,
+          boxUnit: normalizeUnit(m.unit || 'Box'),
+          looseUnit: normalizeUnit(m.looseUnit || 'Pkts'),
+          inBox: 0, inLoose: 0, outBox: 0, outLoose: 0, balBox: 0, balLoose: 0,
+        });
+      });
+      state.overviewLedger.forEach((e) => {
+        if (!map.has(e.itemName)) {
+          map.set(e.itemName, {
+            name: e.itemName,
+            boxUnit: normalizeUnit(e.boxUnit || 'Box'),
+            looseUnit: normalizeUnit(e.looseUnit || 'Pkts'),
+            inBox: 0, inLoose: 0, outBox: 0, outLoose: 0, balBox: 0, balLoose: 0,
+          });
+        }
+        const r = map.get(e.itemName);
+        const qb = Number(e.qtyBox) || 0, ql = Number(e.qtyLoose) || 0;
+        if (e.type === 'in') { r.inBox += qb; r.inLoose += ql; r.balBox += qb; r.balLoose += ql; }
+        else { r.outBox += qb; r.outLoose += ql; r.balBox -= qb; r.balLoose -= ql; }
+      });
+      return Array.from(map.values());
+    }
+
+    function renderOverview() {
+      const el = document.getElementById('overviewItemList');
+      const q = (document.getElementById('inputOverviewSearch').value || '').toLowerCase().trim();
+      const rows = computeOverviewRows().filter((r) => !q || r.name.toLowerCase().includes(q));
+      el.innerHTML = rows.map((r, i) => `
+        <div class="px-4 sm:px-5 py-3 flex items-center justify-between gap-2 md:grid md:grid-cols-12 md:gap-4 hover:bg-[#F1F8F5]/50 transition">
+          <div class="hidden md:block md:col-span-1 text-xs font-semibold text-slate-400">${i + 1}</div>
+          <div class="min-w-0 flex-1 md:col-span-4">
+            <p class="text-[13px] font-bold text-slate-900 break-words">${esc(r.name)}</p>
+            <div class="mt-1 flex flex-wrap md:hidden items-center gap-x-3 gap-y-0.5 text-xs font-semibold">
+              <span class="text-emerald-700">In: +${fmtQty(r.inBox)} ${esc(r.boxUnit)} / +${fmtQty(r.inLoose)} ${esc(r.looseUnit)}</span>
+              <span class="text-rose-600">Out: -${fmtQty(r.outBox)} ${esc(r.boxUnit)} / -${fmtQty(r.outLoose)} ${esc(r.looseUnit)}</span>
+            </div>
+          </div>
+          <div class="hidden md:block md:col-span-2 text-right text-sm font-semibold text-emerald-700">+${fmtQty(r.inBox)} ${esc(r.boxUnit)}<br><span class="text-xs">+${fmtQty(r.inLoose)} ${esc(r.looseUnit)}</span></div>
+          <div class="hidden md:block md:col-span-2 text-right text-sm font-semibold text-rose-600">-${fmtQty(r.outBox)} ${esc(r.boxUnit)}<br><span class="text-xs">-${fmtQty(r.outLoose)} ${esc(r.looseUnit)}</span></div>
+          <div class="shrink-0 md:col-span-2 flex flex-col items-end gap-1">
+            <span class="px-2 py-0.5 rounded-lg border text-xs font-extrabold ${r.balBox > 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : r.balBox < 0 ? 'bg-rose-50 text-rose-700 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200'}">${fmtQty(r.balBox)} ${esc(r.boxUnit)}</span>
+            <span class="px-2 py-0.5 rounded-lg border text-[11px] font-bold bg-[#F1F8F5] text-[#006241] border-[#b9dcd0]">${fmtQty(r.balLoose)} ${esc(r.looseUnit)}</span>
+          </div>
+          <div class="shrink-0 md:col-span-1 flex justify-end">
+            <button type="button" data-name="${esc(r.name)}" onclick="openEditOverviewModal(this.dataset.name)" class="p-2 rounded-xl text-slate-500 hover:text-[#006241] hover:bg-[#D4E9E2]/60 cursor-pointer" title="Adjust item">✎</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openEditOverviewModal(name) {
+      const r = computeOverviewRows().find((x) => x.name === name);
+      if (!r) return;
+      document.getElementById('editOverviewOrigName').value = r.name;
+      document.getElementById('editOverviewName').value = r.name;
+      document.getElementById('editOverviewBoxBal').value = r.balBox;
+      document.getElementById('editOverviewBoxUnit').value = r.boxUnit;
+      document.getElementById('editOverviewLooseBal').value = r.balLoose;
+      document.getElementById('editOverviewLooseUnit').value = r.looseUnit;
+      const m = document.getElementById('editOverviewModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeEditOverviewModal() {
+      const m = document.getElementById('editOverviewModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    async function handleSaveOverviewEdit() {
+      const orig = document.getElementById('editOverviewOrigName').value;
+      const newName = document.getElementById('editOverviewName').value.trim();
+      const targetBox = parseFloat(document.getElementById('editOverviewBoxBal').value) || 0;
+      const boxUnit = normalizeUnit(document.getElementById('editOverviewBoxUnit').value);
+      const targetLoose = parseFloat(document.getElementById('editOverviewLooseBal').value) || 0;
+      const looseUnit = normalizeUnit(document.getElementById('editOverviewLooseUnit').value);
+      const cur = computeOverviewRows().find((x) => x.name === orig);
+      const diffBox = targetBox - (cur ? cur.balBox : 0);
+      const diffLoose = targetLoose - (cur ? cur.balLoose : 0);
+      if (diffBox !== 0 || diffLoose !== 0) {
+        const adjId = `adj_${Date.now()}`;
+        const adj = { id: adjId, type: (diffBox >= 0 && diffLoose >= 0) ? 'in' : 'out', itemName: newName, qtyBox: Math.abs(diffBox), boxUnit, qtyLoose: Math.abs(diffLoose), looseUnit, date: todayIso(), note: 'Manual Overview Adjustment', createdAt: Date.now() };
+        state.overviewLedger.push(adj);
+        if (db && currentUser) await setDoc(docRef('overviewLedger', adjId), adj).catch(() => {});
+      }
+      saveLocal(); closeEditOverviewModal(); renderOverview(); showToast('Overview balance adjusted');
+    }
+
+    function populateMonths() {
+      const cur = todayIso().slice(0, 7);
+      const set = new Set([cur, ...state.transactions.map((t) => (t.date || '').slice(0, 7)).filter(Boolean)]);
+      const opts = `<option value="">All Months</option>` + Array.from(set).sort().reverse().map((m) => `<option value="${m}">${m}</option>`).join('');
+      ['selectInMonth', 'selectOutMonth'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          const prev = el.dataset.initialized ? el.value : cur;
+          el.innerHTML = opts;
+          el.value = prev;
+          el.dataset.initialized = '1';
+        }
+      });
+    }
+
+    function renderTransferList(dir) {
+      const isIn = dir === 'in';
+      const el = document.getElementById(isIn ? 'transferInList' : 'transferOutList');
+      const q = (document.getElementById(isIn ? 'inputInSearch' : 'inputOutSearch').value || '').toLowerCase().trim();
+      const mk = document.getElementById(isIn ? 'selectInMonth' : 'selectOutMonth').value || '';
+      const list = state.transactions.filter((t) => t.type === dir && (!mk || (t.date || '').startsWith(mk)) && (!q || t.itemName.toLowerCase().includes(q)));
+      const selCount = list.filter((t) => t.selected !== false).length;
+      document.getElementById(isIn ? 'inSelectedLabel' : 'outSelectedLabel').textContent = `${selCount} selected`;
+      document.getElementById(isIn ? 'chkSelectAllIn' : 'chkSelectAllOut').checked = list.length > 0 && selCount === list.length;
+
+      if (!list.length) {
+        el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No ${isIn ? 'Transfer In' : 'Transfer Out'} entries yet. Tap <strong>+ Record</strong> to add one.</div>`;
+        return;
+      }
+      el.innerHTML = list.map((t) => `
+        <div class="px-4 py-3 flex items-center justify-between gap-2 hover:bg-slate-50 transition">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <input type="checkbox" ${t.selected !== false ? 'checked' : ''} onchange="toggleTxSelect('${t.id}', this.checked)" class="mt-1 w-4 h-4 rounded border-slate-300 text-[#006241] cursor-pointer" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-extrabold uppercase ${isIn ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${isIn ? 'In' : 'Out'}</span>
+                <span class="text-[11px] text-slate-400 font-semibold">${esc(t.date)}</span>
+              </div>
+              <p class="text-[13px] font-bold text-slate-900 mt-0.5 break-words">${esc(t.itemName)}</p>
+              ${t.note ? `<p class="text-[11px] text-slate-500">${esc(t.note)}</p>` : ''}
+            </div>
+          </div>
+          <div class="text-right shrink-0">
+            <div class="text-xs font-extrabold ${isIn ? 'text-emerald-700' : 'text-rose-700'}">${isIn ? '+' : '-'}${fmtQty(t.qtyBox)} ${esc(t.boxUnit || 'Box')}</div>
+            <div class="text-[11px] font-bold text-[#006241]">${isIn ? '+' : '-'}${fmtQty(t.qtyLoose)} ${esc(t.looseUnit || 'Pkts')}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function toggleTxSelect(id, checked) {
+      const t = state.transactions.find((x) => x.id === id);
+      if (!t) return;
+      t.selected = Boolean(checked);
+      saveLocal(); renderTransferList(t.type);
+      if (db && currentUser) await updateDoc(docRef('transactions', id), { selected: t.selected }).catch(() => {});
+    }
+
+    async function toggleSelectAllDirection(dir, checked) {
+      const flag = Boolean(checked);
+      const targets = state.transactions.filter((t) => t.type === dir);
+      targets.forEach((t) => { t.selected = flag; });
+      saveLocal(); renderTransferList(dir);
+      if (db && currentUser) await Promise.all(targets.map((t) => updateDoc(docRef('transactions', t.id), { selected: flag }).catch(() => {})));
+    }
+
+    async function saveBatchToOverview(dir) {
+      const selected = state.transactions.filter((t) => t.type === dir && t.selected !== false);
+      if (!selected.length) return showToast('Select at least 1 item to save to Overview.');
+      for (const t of selected) {
+        const lid = `ov_${t.id}`;
+        const rec = { id: lid, type: t.type, itemName: t.itemName, qtyBox: Number(t.qtyBox) || 0, boxUnit: normalizeUnit(t.boxUnit || 'Box'), qtyLoose: Number(t.qtyLoose) || 0, looseUnit: normalizeUnit(t.looseUnit || 'Pkts'), date: t.date, note: t.note || '', createdAt: Date.now() };
+        const idx = state.overviewLedger.findIndex((x) => x.id === lid);
+        if (idx >= 0) state.overviewLedger[idx] = rec; else state.overviewLedger.push(rec);
+        if (db && currentUser) await setDoc(docRef('overviewLedger', lid), rec).catch(() => {});
+      }
+      saveLocal(); renderOverview(); showToast(`Saved ${selected.length} item(s) to Overview`);
+    }
+
+    function openClearBatchConfirm(dir) {
+      const targets = state.transactions.filter((t) => t.type === dir);
+      if (!targets.length) return showToast('Batch is already empty.');
+      openConfirm(`Clear ${dir === 'in' ? 'Transfer In' : 'Transfer Out'} Batch?`, 'Your saved Overview balances will stay safely intact.', 'Clear Batch', async () => {
+        state.transactions = state.transactions.filter((t) => t.type !== dir);
+        saveLocal(); renderAll();
+        if (db && currentUser) await Promise.all(targets.map((t) => deleteDoc(docRef('transactions', t.id)).catch(() => {})));
+        showToast('Batch cleared (Overview kept safe)');
+      });
+    }
+
+    function openNewEntryModal(dir) {
+      state.entryType = dir;
+      document.getElementById('entryModalTitle').textContent = dir === 'in' ? 'New Transfer In' : 'New Transfer Out';
+      const sel = document.getElementById('selectEntryItem');
+      sel.innerHTML = state.masterItems.map((m) => `<option value="${esc(m.name)}">${esc(m.name)}</option>`).join('');
+      onSelectEntryItemChange();
+      document.getElementById('inputEntryQtyBox').value = '';
+      document.getElementById('inputEntryQtyLoose').value = '';
+      document.getElementById('inputEntryDate').value = todayIso();
+      document.getElementById('inputEntryNote').value = '';
+      setEntryType(dir);
+      document.getElementById('btnTypeIn').disabled = dir === 'out';
+      document.getElementById('btnTypeOut').disabled = dir === 'in';
+      document.getElementById('btnTypeIn').classList.toggle('opacity-40', dir === 'out');
+      document.getElementById('btnTypeOut').classList.toggle('opacity-40', dir === 'in');
+      const m = document.getElementById('entryModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeEntryModal() {
+      const m = document.getElementById('entryModal');
+      m.classList.add('hidden'); m.classList.remove('flex');
+    }
+    function setEntryType(t) {
+      state.entryType = t;
+      document.getElementById('btnTypeIn').className = t === 'in' ? 'py-2.5 px-3 rounded-xl text-xs font-bold bg-[#00754A] text-white cursor-pointer' : 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-500 cursor-pointer';
+      document.getElementById('btnTypeOut').className = t === 'out' ? 'py-2.5 px-3 rounded-xl text-xs font-bold bg-rose-600 text-white cursor-pointer' : 'py-2.5 px-3 rounded-xl text-xs font-bold text-slate-500 cursor-pointer';
+    }
+    function onSelectEntryItemChange() {
+      const name = document.getElementById('selectEntryItem').value;
+      const m = state.masterItems.find((x) => x.name === name);
+      if (m) {
+        document.getElementById('selectEntryUnitBox').value = normalizeUnit(m.unit || 'Box');
+        document.getElementById('selectEntryUnitLoose').value = normalizeUnit(m.looseUnit || 'Pkts');
+      }
+    }
+    async function handleSaveEntry() {
+      const itemName = document.getElementById('selectEntryItem').value;
+      const qtyBox = parseFloat(document.getElementById('inputEntryQtyBox').value) || 0;
+      const qtyLoose = parseFloat(document.getElementById('inputEntryQtyLoose').value) || 0;
+      if (qtyBox <= 0 && qtyLoose <= 0) return showToast('Enter Box or Loose quantity.');
+      const id = `tx_${Date.now()}`;
+      const rec = {
+        id, type: state.entryType, itemName,
+        qtyBox, boxUnit: normalizeUnit(document.getElementById('selectEntryUnitBox').value),
+        qtyLoose, looseUnit: normalizeUnit(document.getElementById('selectEntryUnitLoose').value),
+        date: document.getElementById('inputEntryDate').value || todayIso(),
+        note: document.getElementById('inputEntryNote').value.trim(),
+        selected: true, createdAt: Date.now(),
+      };
+      state.transactions.unshift(rec);
+      saveLocal(); closeEntryModal(); renderAll();
+      if (db && currentUser) await setDoc(docRef('transactions', id), rec).catch(() => {});
+      showToast('Transfer recorded');
+    }
+
+    function renderItemMaster() {
+      const el = document.getElementById('masterItemList');
+      const q = (document.getElementById('inputMasterSearch').value || '').toLowerCase().trim();
+      const rows = state.masterItems.filter((m) => !q || m.name.toLowerCase().includes(q));
+      document.getElementById('masterCountBadge').textContent = state.masterItems.length;
+      if (!rows.length) {
+        el.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No master items found.</div>`;
+        return;
+      }
+      el.innerHTML = rows.map((m) => {
+        if (state.editingMasterId === m.id) {
+          return `
+            <div class="px-4 py-3 bg-[#F1F8F5] space-y-2.5">
+              <div>
+                <label class="block text-[10px] font-bold uppercase tracking-wider text-[#006241] mb-1">Edit Item Name</label>
+                <input type="text" id="inputEditMasterName-${esc(m.id)}" value="${esc(m.name)}"
+                  onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveMasterItemName('${esc(m.id)}'); } else if (event.key === 'Escape') { event.preventDefault(); cancelEditMasterItem(); }"
+                  class="w-full px-3 py-2 rounded-xl border border-[#006241] bg-white text-[13px] font-bold text-slate-900 focus:outline-none" />
+              </div>
+              <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="cancelEditMasterItem()"
+                  class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-xs font-bold text-slate-600 cursor-pointer">
+                  Cancel
+                </button>
+                <button type="button" onclick="saveMasterItemName('${esc(m.id)}')"
+                  class="px-3.5 py-1.5 rounded-xl bg-[#006241] hover:bg-[#1E3932] text-xs font-bold text-white cursor-pointer">
+                  Save
+                </button>
+              </div>
+            </div>
+          `;
+        }
+        return `
+          <div class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 hover:bg-slate-50 transition">
+            <div class="min-w-0 flex-1 flex items-center gap-2">
+              <span class="text-[13px] font-bold text-slate-900 break-words">${esc(m.name)}</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <select onchange="updateMasterUnit('${esc(m.id)}', 'unit', this.value)" aria-label="Box Unit"
+                class="px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold">
+                <option value="Box" ${normalizeUnit(m.unit)==='Box'?'selected':''}>Box</option>
+                <option value="Carton" ${normalizeUnit(m.unit)==='Carton'?'selected':''}>Carton</option>
+              </select>
+              <select onchange="updateMasterUnit('${esc(m.id)}', 'looseUnit', this.value)" aria-label="Loose Unit"
+                class="px-2 py-1 rounded-lg border border-[#b9dcd0] bg-[#F1F8F5] text-xs font-bold text-[#006241]">
+                <option value="Pkts" ${normalizeUnit(m.looseUnit)==='Pkts'?'selected':''}>Pkts</option>
+                <option value="Pcs" ${normalizeUnit(m.looseUnit)==='Pcs'?'selected':''}>Pcs</option>
+                <option value="SLV" ${normalizeUnit(m.looseUnit)==='SLV'?'selected':''}>SLV</option>
+              </select>
+              <button type="button" onclick="startEditMasterItem('${esc(m.id)}')" title="Edit item name"
+                class="p-1.5 rounded-lg text-slate-500 hover:text-[#006241] hover:bg-[#D4E9E2]/60 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                </svg>
+              </button>
+              <button type="button" onclick="openDeleteMasterConfirm('${esc(m.id)}')" title="Delete item"
+                class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    function startEditMasterItem(id) {
+      state.editingMasterId = id;
+      renderItemMaster();
+      setTimeout(() => {
+        const input = document.getElementById(`inputEditMasterName-${id}`);
+        if (input) { input.focus(); input.select(); }
+      }, 20);
+    }
+    function cancelEditMasterItem() {
+      state.editingMasterId = null;
+      renderItemMaster();
+    }
+    async function saveMasterItemName(id) {
+      const m = state.masterItems.find((x) => x.id === id);
+      const input = document.getElementById(`inputEditMasterName-${id}`);
+      if (!m || !input) return;
+      const newName = input.value.trim();
+      if (!newName) return showToast('Item name cannot be empty.');
+      const oldName = m.name;
+      state.editingMasterId = null;
+      if (newName === oldName) { renderItemMaster(); return; }
+      m.name = newName;
+      state.transactions.forEach((t) => { if (t.itemName === oldName) t.itemName = newName; });
+      state.overviewLedger.forEach((e) => { if (e.itemName === oldName) e.itemName = newName; });
+      saveLocal(); renderAll();
+      if (db && currentUser) {
+        await updateDoc(docRef('masterItems', id), { name: newName }).catch(() => {});
+      }
+      showToast(`Renamed to "${newName}"`);
+    }
+    function openDeleteMasterConfirm(id) {
+      const m = state.masterItems.find((x) => x.id === id);
+      if (!m) return;
+      openConfirm('Delete Master Item?', `Remove "${m.name}" from the Item Master list?`, 'Delete', async () => {
+        state.masterItems = state.masterItems.filter((x) => x.id !== id);
+        if (state.editingMasterId === id) state.editingMasterId = null;
+        saveLocal(); renderAll();
+        if (db && currentUser) await deleteDoc(docRef('masterItems', id)).catch(() => {});
+        showToast('Master item deleted');
+      });
+    }
+    async function handleAddMasterItem() {
+      const name = document.getElementById('inputMasterItemName').value.trim();
+      if (!name) return;
+      const id = `itm_${Date.now()}`;
+      const rec = { id, name, unit: normalizeUnit(document.getElementById('selectMasterItemUnit').value), looseUnit: normalizeUnit(document.getElementById('selectMasterItemLooseUnit').value), sortOrder: state.masterItems.length + 1 };
+      state.masterItems.push(rec);
+      document.getElementById('inputMasterItemName').value = '';
+      saveLocal(); renderAll();
+      if (db && currentUser) await setDoc(docRef('masterItems', id), rec).catch(() => {});
+      showToast('Master item added');
+    }
+    async function updateMasterUnit(id, field, val) {
+      const m = state.masterItems.find((x) => x.id === id);
+      if (!m) return;
+      m[field] = normalizeUnit(val);
+      saveLocal(); renderAll();
+      if (db && currentUser) await updateDoc(docRef('masterItems', id), { [field]: m[field] }).catch(() => {});
+    }
+
+    function shiftMonthKey(monthKey, deltaMonths) {
+      const [y, m] = String(monthKey).split('-').map(Number);
+      const dt = new Date(y, (m - 1) + deltaMonths, 1);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    function getMonthBounds(monthKey) {
+      const curKey = todayIso().slice(0, 7);
+      const targetKey = monthKey || curKey;
+      const [y, m] = targetKey.split('-').map(Number);
+      const mm = String(m).padStart(2, '0');
+      const lastDay = new Date(y, m, 0).getDate();
+      const dt = new Date(y, m - 1, 1);
+      const baseLabel = dt.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const prevKey = shiftMonthKey(curKey, -1);
+      const tag = targetKey === curKey ? ' (Current)' : targetKey === prevKey ? ' (Previous)' : '';
+      return {
+        monthKey: targetKey,
+        startDate: `${y}-${mm}-01`,
+        endDate: `${y}-${mm}-${String(lastDay).padStart(2, '0')}`,
+        monthLabel: `${baseLabel}${tag}`,
+        fileLabel: `${baseLabel.replace(/\s+/g, '_')}`,
+      };
+    }
+
+    function getReportMonthOptions() {
+      const curKey = todayIso().slice(0, 7);
+      const prevKey = shiftMonthKey(curKey, -1);
+      const set = new Set([curKey, prevKey]);
+      state.transactions.forEach((t) => {
+        const mk = (t.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(mk)) set.add(mk);
+      });
+      state.overviewLedger.forEach((e) => {
+        const mk = (e.date || '').slice(0, 7);
+        if (/^\d{4}-\d{2}$/.test(mk)) set.add(mk);
+      });
+      return Array.from(set).sort().reverse();
+    }
+
+    function populatePdfMonthSelect() {
+      const sel = document.getElementById('selectPdfMonth');
+      if (!sel) return;
+      const curKey = todayIso().slice(0, 7);
+      const prevValue = sel.value || curKey;
+      const months = getReportMonthOptions();
+      sel.innerHTML = months.map((mk) => {
+        const b = getMonthBounds(mk);
+        return `<option value="${mk}">${esc(b.monthLabel)}</option>`;
+      }).join('');
+      sel.value = months.includes(prevValue) ? prevValue : curKey;
+      updatePdfPeriodDisplay();
+    }
+
+    function updatePdfPeriodDisplay() {
+      const sel = document.getElementById('selectPdfMonth');
+      const mk = (sel && sel.value) || todayIso().slice(0, 7);
+      const b = getMonthBounds(mk);
+      document.getElementById('pdfPeriodSubtitle').textContent = `${b.monthLabel} (1st – End of Month)`;
+      document.getElementById('pdfDateRangeText').textContent = `${b.startDate} to ${b.endDate}`;
+      const btn = document.getElementById('btnDownloadReportPdf');
+      if (btn) btn.textContent = `Download ${b.monthLabel} PDF`;
+    }
+
+    function openPdfModal() {
+      populatePdfMonthSelect();
+      const m = document.getElementById('pdfModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closePdfModal() { const m = document.getElementById('pdfModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+
+    function computeReportRowsForMonth(startDate, endDate) {
+      const map = new Map();
+      state.masterItems.forEach((m) => {
+        map.set(m.name, {
+          name: m.name,
+          boxUnit: normalizeUnit(m.unit || 'Box'),
+          looseUnit: normalizeUnit(m.looseUnit || 'Pkts'),
+          inBox: 0, inLoose: 0, outBox: 0, outLoose: 0, balBox: 0, balLoose: 0,
+        });
+      });
+
+      const source = state.overviewLedger.length ? state.overviewLedger : state.transactions;
+      source.forEach((e) => {
+        const dt = e.date || '';
+        if (dt && (dt < startDate || dt > endDate)) return;
+        if (!map.has(e.itemName)) {
+          map.set(e.itemName, {
+            name: e.itemName,
+            boxUnit: normalizeUnit(e.boxUnit || 'Box'),
+            looseUnit: normalizeUnit(e.looseUnit || 'Pkts'),
+            inBox: 0, inLoose: 0, outBox: 0, outLoose: 0, balBox: 0, balLoose: 0,
+          });
+        }
+        const r = map.get(e.itemName);
+        const qb = Number(e.qtyBox) || 0, ql = Number(e.qtyLoose) || 0;
+        if (e.type === 'in') { r.inBox += qb; r.inLoose += ql; r.balBox += qb; r.balLoose += ql; }
+        else { r.outBox += qb; r.outLoose += ql; r.balBox -= qb; r.balLoose -= ql; }
+      });
+      return Array.from(map.values());
+    }
+
+    function downloadFullReportPdf() {
+      const JsPDF = window.jspdf?.jsPDF;
+      if (!JsPDF) return showToast('PDF library still loading...');
+      const sel = document.getElementById('selectPdfMonth');
+      const selectedKey = (sel && sel.value) || todayIso().slice(0, 7);
+      const { monthKey, startDate, endDate, monthLabel, fileLabel } = getMonthBounds(selectedKey);
+      const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.setFillColor(0, 98, 65); pdf.rect(0, 0, 210, 28, 'F');
+      pdf.setTextColor(255,255,255); pdf.setFontSize(15); pdf.setFont('helvetica','bold');
+      pdf.text('WAREHOUSE STOCK TRANSFER REPORT', 14, 15);
+      pdf.setFontSize(9); pdf.setFont('helvetica','normal');
+      pdf.text(`Period: ${monthLabel} (${startDate} to ${endDate})   |   Generated: ${todayIso()}`, 14, 22);
+      const body = computeReportRowsForMonth(startDate, endDate).map((r, i) => [
+        i + 1, r.name,
+        `+${fmtQty(r.inBox)} ${r.boxUnit} / +${fmtQty(r.inLoose)} ${r.looseUnit}`,
+        `-${fmtQty(r.outBox)} ${r.boxUnit} / -${fmtQty(r.outLoose)} ${r.looseUnit}`,
+        `${fmtQty(r.balBox)} ${r.boxUnit} / ${fmtQty(r.balLoose)} ${r.looseUnit}`,
+      ]);
+      pdf.autoTable({ startY: 34, head: [['#', 'Item Description', 'In (+)', 'Out (-)', 'Balance']], body, headStyles: { fillColor: [30, 57, 50] }, bodyStyles: { fontSize: 8 } });
+      pdf.save(`Warehouse_Stock_Report_${fileLabel}_${monthKey}_1st_to_End.pdf`);
+      closePdfModal(); showToast(`Downloaded ${monthLabel} PDF`);
+    }
+
+    function downloadDirectionPdf(dir) {
+      const selected = state.transactions.filter((t) => t.type === dir && t.selected !== false);
+      if (!selected.length) return showToast('Select at least 1 item for PDF.');
+      const JsPDF = window.jspdf?.jsPDF;
+      if (!JsPDF) return showToast('PDF library still loading...');
+      const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.setFillColor(0, 98, 65); pdf.rect(0, 0, 210, 24, 'F');
+      pdf.setTextColor(255,255,255); pdf.setFontSize(14); pdf.setFont('helvetica','bold');
+      pdf.text(dir === 'in' ? 'TRANSFER IN REPORT' : 'TRANSFER OUT REPORT', 14, 14);
+      const body = selected.map((t, i) => [i + 1, t.date, t.itemName, `${fmtQty(t.qtyBox)} ${t.boxUnit}`, `${fmtQty(t.qtyLoose)} ${t.looseUnit}`, t.note || '-']);
+      pdf.autoTable({ startY: 30, head: [['#', 'Date', 'Item', 'Box Qty', 'Loose Qty', 'Notes']], body, headStyles: { fillColor: [30, 57, 50] }, bodyStyles: { fontSize: 8 } });
+      pdf.save(`Transfer_${dir.toUpperCase()}_${todayIso()}.pdf`);
+      showToast('PDF downloaded');
+    }
+
+    function downloadBlankInventoryPdf() {
+      const JsPDF = window.jspdf?.jsPDF;
+      if (!JsPDF) return showToast('PDF library still loading...');
+      const pdf = new JsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+      pdf.setFillColor(0, 98, 65); pdf.rect(0, 0, 210, 26, 'F');
+      pdf.setTextColor(255,255,255); pdf.setFontSize(15); pdf.setFont('helvetica','bold');
+      pdf.text('BLANK INVENTORY COUNT SHEET', 14, 15);
+      pdf.setFontSize(9); pdf.setFont('helvetica','normal');
+      pdf.text('Date: ______________________   Counted By: ______________________', 14, 22);
+      const body = state.masterItems.map((m, i) => [String(i + 1), m.name, normalizeUnit(m.unit || 'Box'), '', normalizeUnit(m.looseUnit || 'Pkts'), '']);
+      pdf.autoTable({
+        startY: 32,
+        head: [['#', 'Item Description', 'Box Unit', 'Box Count', 'Loose Unit', 'Loose Count']],
+        body, theme: 'grid',
+        headStyles: { fillColor: [30, 57, 50], textColor: 255, fontSize: 8.5, fontStyle: 'bold' },
+        bodyStyles: { fontSize: 8.5, textColor: [15, 23, 42], minCellHeight: 7.5 },
+      });
+      pdf.save(`Blank_Inventory_Count_Sheet_${todayIso()}.pdf`);
+      showToast('Blank Inventory Sheet PDF downloaded');
+    }
+
+    let _confirmCb = null;
+    function openConfirm(title, msg, label, cb) {
+      document.getElementById('confirmTitle').textContent = title;
+      document.getElementById('confirmMessage').textContent = msg;
+      document.getElementById('btnConfirmAction').textContent = label;
+      _confirmCb = cb;
+      const m = document.getElementById('confirmModal');
+      m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeConfirmModal() {
+      const m = document.getElementById('confirmModal');
+      m.classList.add('hidden'); m.classList.remove('flex'); _confirmCb = null;
+    }
+    document.getElementById('btnConfirmAction').onclick = async () => { const cb = _confirmCb; closeConfirmModal(); if (cb) await cb(); };
+
+    function renderAll() {
+      populateMonths(); populatePdfMonthSelect(); renderOverview(); renderTransferList('in'); renderTransferList('out'); renderItemMaster();
+    }
+
+    Object.assign(window, {
+      switchTab, renderOverview, openEditOverviewModal, closeEditOverviewModal, handleSaveOverviewEdit,
+      renderTransferList, toggleTxSelect, toggleSelectAllDirection, saveBatchToOverview, openClearBatchConfirm,
+      openNewEntryModal, closeEntryModal, setEntryType, onSelectEntryItemChange, handleSaveEntry,
+      renderItemMaster, handleAddMasterItem, updateMasterUnit,
+      startEditMasterItem, cancelEditMasterItem, saveMasterItemName, openDeleteMasterConfirm,
+      openPdfModal, closePdfModal, updatePdfPeriodDisplay, downloadFullReportPdf, downloadDirectionPdf, downloadBlankInventoryPdf,
+      closeConfirmModal,
+    });
+
+    loadLocal();
+    renderAll();
+    initCloud();
+  </script>
+</body>
+</html>
